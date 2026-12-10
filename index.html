@@ -1405,6 +1405,8 @@ function limbGeo(){if(LIMB)return LIMB;const S=uvC,parts=[],
 const gBat=()=>new THREE.LatheGeometry([[0,0],[.042,0],[.042,.03],[.025,.052],[.027,.36],[.046,.63],[.059,.86],[.052,.97],[0,1.0]].map(p=>new THREE.Vector2(p[0],p[1])),20);
 const G_BATO=gBat(),G_BAT=mergeG([colG(gBat(),'#e9b566'),colG((()=>{const g=new THREE.CylinderGeometry(.0295,.0285,.27,18);g.translate(0,.19,0);return g;})(),'#2a211c')]);
 const M_BAT=new THREE.MeshPhongMaterial({color:'#fff',vertexColors:true,shininess:50,specular:'#553a18',side:THREE.DoubleSide});M_BAT.onBeforeCompile=rimFx;
+const HGD=.09,GRS=1.2;   /* HGD: 글러브 손목에서 주머니까지 / GRS: 세트 자세에서 글러브를 세워 쥐는 각도 */
+const _hgP=new THREE.Vector3(),_hgD=new THREE.Vector3();
 const DOWN=new THREE.Vector3(0,-1,0),UPV=new THREE.Vector3(0,1,0),ZV=new THREE.Vector3(0,0,1),GT=new THREE.Vector3(.12,.3,.26),GTP=new THREE.Vector3(.5,-.8,-.3),_bd=new THREE.Vector3(),GRIP=.055;   /* GRIP = 손목에서 주먹 한가운데까지 */
 const _d=new THREE.Vector3(),_pp=new THREE.Vector3(),_u=new THREE.Vector3(),_lo=new THREE.Vector3(),_t=new THREE.Vector3(),_qi=new THREE.Quaternion(),_qh=new THREE.Quaternion(),
   _mh=new THREE.Matrix4(),_mt=new THREE.Matrix4(),_w=new THREE.Vector3(),_m4=new THREE.Matrix4(),_e=new THREE.Euler(),_pk=new THREE.Vector3();
@@ -1505,8 +1507,13 @@ class Rig{
       /* 방망이를 든 선수는 손목이 아니라 주먹 한가운데(손목에서 5.5cm 앞)가 목표에 닿게 한다 — 전에는 손목이 방망이에 닿아 주먹이 방망이 아래에 매달린 것처럼 보였다 */
       /* 글러브 당겨 붙이기(gt): 몸이 숙거나 돌아도 글러브가 가슴 앞에 붙어 있도록, 몸통 기준 자리(GT)로 손 목표를 옮긴다 */
       const eb=i?p.er:p.el,tk=!i&&p.gt>0?p.gt:0;let pole=a.pole;if(tk)_t.lerp(GT,tk);
+      /* 손을 글러브에 넣기(hg): 던지는 손목을 글러브 주머니 자리(글러브 손목에서 팔뚝 방향으로 HGD 앞)로 옮기고 손은 감춘다 — 뒤에서 보면 팔뚝이 글러브 속으로 들어간 것처럼 보인다.
+         전에는 두 손목을 모션캡처 자리 그대로 두어, 투수 뒤(수비 화면)에서 보면 던지는 손이 글러브 바깥에 따로 놓여 보였다 */
+      if(i&&p.hg>0&&R.arm[0].gw)_t.lerp(_hgP,p.hg);
       if(eb){pole=_pk.set(-eb[0],eb[1],eb[2]).applyMatrix4(_mt).sub(a.S);if(tk)pole.lerp(GTP,tk);}
-      ik(a.j1,a.j2,a.S,_t,UA,FA+(R.bat&&p.bat&&!p.bat.free?GRIP:0),pole);}
+      ik(a.j1,a.j2,a.S,_t,UA,FA+(R.bat&&p.bat&&!p.bat.free?GRIP:0),pole);
+      if(!i&&p.hg>0){_hgP.set(0,-UA,0).applyQuaternion(a.j1.quaternion).add(a.S);_hgD.copy(_t).sub(_hgP).normalize();_hgP.copy(_t).addScaledVector(_hgD,HGD);}}
+    if(R.arm[1].gw)R.arm[1].gw.visible=!(p.hg>.5);
     if(R.arm[0].gw)R.arm[0].gw.rotation.y=p.gr||0;
     /* 방망이 쥔 손: 주먹 한가운데를 축으로 손목을 돌려, 손가락 줄(z)이 방망이와 나란하고 엄지가 방망이 머리 쪽을 향하게 한다 */
     if(R.arm[0].w){const on=!!(p.bat&&!p.bat.free);for(let i=0;i<2;i++){const a=R.arm[i],w=a.w;if(!on){w.quaternion.identity();w.position.set(0,0,0);continue;}
@@ -1519,7 +1526,7 @@ class Rig{
 let fontGen=0;
 /* 자세: [오른쪽, 위, 앞] 기준. hl/hr=손, fl/fr=발 */
 /* 방망이: h=손 위치, a=[방위각(포수 쪽 0 → 홈플레이트 쪽 90° → 투수 쪽 180° …), 올림각] */
-const PZ=o=>Object.assign({hp:[0,.6,0],hy:0,tl:.03,ty:0,tr:0,ks:0,hd:[0,0],fl:[-.11,.045,0],fr:[.11,.045,0],fla:[0,0],fra:[0,0],hl:[-.27,.57,.03],hr:[.27,.57,.03],gr:0,gt:0},o);
+const PZ=o=>Object.assign({hp:[0,.6,0],hy:0,tl:.03,ty:0,tr:0,ks:0,hd:[0,0],fl:[-.11,.045,0],fr:[.11,.045,0],fla:[0,0],fra:[0,0],hl:[-.27,.57,.03],hr:[.27,.57,.03],gr:0,gt:0,hg:0},o);
 function mixP(a,b,u){const o={};for(const k in a){const x=a[k],y=b[k]===undefined?x:b[k];
     if(typeof x==='number')o[k]=x+(y-x)*u;else if(Array.isArray(x))o[k]=[x[0]+(y[0]-x[0])*u,x[1]+(y[1]-x[1])*u,x.length>2?x[2]+(y[2]-x[2])*u:0];
     else if(x)o[k]={h:[0,1,2].map(i=>x.h[i]+(y.h[i]-x.h[i])*u),a:[0,1].map(i=>x.a[i]+(y.a[i]-x.a[i])*u),g:(x.g||.19)+((y.g||.19)-(x.g||.19))*u};}
@@ -1816,6 +1823,15 @@ function batLoad(q){const L=batLoadK(q);L.hx=0;L.hz=0;if(!ldK)return L;const D=l
 function batStance(now){const p=batLoad(0);
   p.bat.a[0]+=Math.sin(now/310)*.1+Math.sin(now/173)*.03;p.bat.a[1]+=Math.sin(now/420)*.05;p.bat.h[1]+=Math.sin(now/520)*.008;
   p.hp[0]+=Math.sin(now/640)*.016;p.hp[1]+=Math.sin(now/320)*.007;p.tl+=Math.sin(now/640+.6)*.012;return p;}
+/* 스윙을 마치고 준비 자세로 돌아올 때의 손(방망이 손잡이) 길: 전에는 끝 자세(목 앞)에서 준비 자세(뒤 어깨 앞)까지 곧은 선으로 옮겨서 손이 가슴 한가운데를 뚫고 지나갔다.
+   몸통 기준으로 '몸 둘레를 따라 앞으로 돌아오는' 길(각도·반지름·높이)로 바꾼다: 반지름이 몸통 둘레(RECR)보다 작아지지 않고, 중간에 손이 살짝 내려갔다 올라온다 */
+const RECR=.36,_rcI=new THREE.Matrix4();
+function poseM(p,R){_sm.compose(_sv.set(-p.hp[0],p.hp[1],p.hp[2]),_sq.setFromEuler(_se.set(p.hx||0,p.hy,p.hz||0,'YXZ')),_so);_sn.compose(R.torso.position,_sq.setFromEuler(_se.set(p.tl,p.ty,p.tr||0,'YXZ')),_so);return _sm.multiply(_sn);}
+function recHand(p,S,u){if(!p.bat||!S.bat)return;
+  if(!sw.RH){const E=swingPose(660),h=E.bat.h;_rcI.copy(poseM(E,batter)).invert();_sa.set(-h[0],h[1],h[2]).applyMatrix4(_rcI);sw.RH=[Math.atan2(_sa.x,_sa.z),Math.hypot(_sa.x,_sa.z),_sa.y];}
+  const g=S.bat.h;_rcI.copy(poseM(S,batter)).invert();_sa.set(-g[0],g[1],g[2]).applyMatrix4(_rcI);
+  const a=sw.RH,k=ease(clamp(u/.8,0,1)),sn=Math.sin(Math.PI*k),th=lr(a[0],Math.atan2(_sa.x,_sa.z),k),r0=lr(a[1],Math.hypot(_sa.x,_sa.z),k),r=r0+Math.max(0,RECR-r0)*Math.sqrt(sn),y=lr(a[2],_sa.y,k)-.1*sn;
+  _sa.set(Math.sin(th)*r,y,Math.cos(th)*r).applyMatrix4(poseM(p,batter));p.bat.h=[-_sa.x,_sa.y,_sa.z];}
 function batPose0(now){const dt=Math.min(.05,Math.max(0,(now-bq.t)/1000));bq.t=now;
   if(sw){const te=swTime(now);
     if(te>1180)sw=null;
@@ -1825,7 +1841,7 @@ function batPose0(now){const dt=Math.min(.05,Math.max(0,(now-bq.t)/1000));bq.t=n
       bq.q=0;bq.r=0;let p;
       if(te>660&&view==='bat'){const u=clamp((te-660)/520,0,1),S=batStance(now);S.bat.a[0]+=6.2832;
         if(swmK&&!sw.R){const E=swingPose(660),Z={hx:0,hz:0};E.t=0;if(E.hx==null){E.hx=0;E.hz=0;}sw.R=poseCurve([E,Object.assign({t:.5},Z,BT_RS),Object.assign({t:1},Z,BT_ST2)]);}
-        p=mixP((sw.R||batRecK)(u),S,ease(clamp((u-.55)/.45,0,1)));}
+        p=mixP((sw.R||batRecK)(u),S,ease(clamp((u-.55)/.45,0,1)));recHand(p,S,u);}
       else p=swingPose(Math.min(te,660));
       bq.hd=[p.hd[0]+p.hy+p.ty,p.hd[1]];bq.last=null;return p;}}
   if(G&&G.bunt&&inp==='bat'){const p=mixP(BT_BN,BT_BN,0);p.bat.h[1]=clamp(pci.y,.45,1.15);bq.q=0;bq.r=0;bq.last=null;return p;}
@@ -1870,8 +1886,8 @@ function pitSlot(p,u){if(!PSTY)return p;const K=SLOT,s1=Math.min(1,PSTY),s2=Math
   const e=ease(clamp((u-.6)/.2,0,1)),a=(K.a[0]*s1*(1-.75*e)+K.a[1]*s2*(1-.9*e))*wA,   /* 던진 직후에는 팔이 수평으로 뻗고, 그 뒤 차츰 내려가 허리 높이에서 끝난다(계속 눕혀 두면 타석에서 볼 때 손이 얼굴을 가린다) */
     c=Math.cos(a),s=Math.sin(a),X0=-_sa.x,Y0=_sa.y,Z0=_sa.z,X1=-_sb.x,Y1=_sb.y,Z1=_sb.z,rot=v=>{const x=v[0]-X0,y=v[1]-Y0;return[X1+x*c+y*s,Y1-x*s+y*c,Z1+v[2]-Z0];};
   p.hr=rot(p.hr);if(p.er)p.er=rot(p.er);return p;}
-const pitKG=u=>{const p=pitSlot(pitTuck(pitK(u),u),u);p.gt=ease(clamp((u-PREL+.2)/.2,0,1));p.gr=PGR*p.gt;return p;};
-function pitPose(now){const p=pitPose0(now);if(emo&&emo.k==='K'){const e=(now-emo.t0)/1000,w=ease(clamp((e-.15)/.3,0,1)),m=mixP(p,Object.assign(addH(cPose(Math.max(0,e-emo.bd/1000),emo.pv)),{hx:0,hz:0}),w);m.gt=(p.gt||0)*(1-w);m.gr=(p.gr||0)*(1-w);return m;}return p;}
+const pitKG=u=>{const p=pitSlot(pitTuck(pitK(u),u),u);p.gt=ease(clamp((u-PREL+.2)/.2,0,1));p.hg=1-ease(clamp((u-.06)/.05,0,1));p.gr=PGR*p.gt+GRS*p.hg;return p;};   /* hg: 두 손이 갈라지기 전(u<.1)에는 던지는 손이 글러브 속에 있다 */
+function pitPose(now){const p=pitPose0(now);if(emo&&emo.k==='K'){const e=(now-emo.t0)/1000,w=ease(clamp((e-.15)/.3,0,1)),m=mixP(p,Object.assign(addH(cPose(Math.max(0,e-emo.bd/1000),emo.pv)),{hx:0,hz:0}),w);m.gt=(p.gt||0)*(1-w);m.gr=(p.gr||0)*(1-w);m.hg=(p.hg||0)*(1-w);return m;}return p;}
 const P_RDH=addH(mixP(P_READY,P_READY,0));P_RDH.hx=0;P_RDH.hz=0;
 /* 투수: 던지지 않을 때는 숨을 고르며 살짝 흔들리고, 던진 뒤에는 공을 지켜보다가 잔걸음으로 투수판에 돌아온다 */
 const pq={tW:0,from:null,last:null};let PGR=1.57;
@@ -1880,8 +1896,8 @@ const pq={tW:0,from:null,last:null};let PGR=1.57;
   for(const v of vals){PSTY=v;r.pose(pitKG(PREL));   /* 자리·크기는 위에서 REL을 잴 때 놓은 그대로다 */
     r.root.updateMatrixWorld(true);r.arm[1].h.getWorldPosition(_w);RELS[v]=[_w.x,_w.y,-_w.z];}PSTY=0;r.root.visible=false;}
 /* 공을 돌려받기를 기다리는 자세: 홈 쪽을 보고 서서 글러브는 가슴 앞, 던지는 손은 옆에 내려 둔다 */
-const P_PWAIT={hp:[0,.6,0],hx:0,hy:-.25,hz:0,tl:.05,ty:0,tr:0,hd:[.25,0],fl:[-.11,.045,.02],fr:[.11,.045,-.02],fla:[0,0],fra:[-.3,0],hr:[.27,.5,.02],er:[.31,.72,-.08],kl:[-.11,.33,.15],kr:[.11,.33,.12],gt:1};
-function pitIdle(now){const p=pitK(0),s=Math.sin(now/900),c=Math.sin(now/1300+1);p.hp[0]+=s*.012;p.hp[1]+=c*.004;p.tl+=c*.014;p.hl[1]+=s*.008;p.hr[1]+=s*.008;p.hd[1]+=c*.02;return p;}
+const P_PWAIT={hp:[0,.6,0],hx:0,hy:-.25,hz:0,tl:.05,ty:0,tr:0,hd:[.25,0],fl:[-.11,.045,.02],fr:[.11,.045,-.02],fla:[0,0],fra:[-.3,0],hr:[.27,.5,.02],er:[.31,.72,-.08],kl:[-.11,.33,.15],kr:[.11,.33,.12],gt:1,hg:0};
+function pitIdle(now){const p=pitK(0);p.hg=1;p.gr=GRS;const s=Math.sin(now/900),c=Math.sin(now/1300+1);p.hp[0]+=s*.012;p.hp[1]+=c*.004;p.tl+=c*.014;p.hl[1]+=s*.008;p.hr[1]+=s*.008;p.hd[1]+=c*.02;return p;}
 function pitPose0(now){let p;
   if(!pt)p=pitIdle(now);
   else{const e=now-pt.tW;
@@ -2993,7 +3009,7 @@ if(document.fonts&&document.fonts.load)document.fonts.load("40px 'Jua'").then(()
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1210-2211',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1210-2304',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
