@@ -1462,6 +1462,7 @@ function ik(j1,j2,S,T_,l1,l2,pole){
 }
 let rigN=0,PWR=null;
 const pwrOf=n=>{if(!PWR){PWR={};for(const t of TEAMS)for(const b of t.bat.concat(t.bench||[]))PWR[b[0]]=b[2];}return PWR[n];};
+const CHEST={lotte:'LOTTE',ssg:'LANDERS',hanwha:'Eagles',kia:'TIGERS',samsung:'LIONS',kt:'kt wiz',nc:'DINOS',lg:'TWINS',doosan:'BEARS',kiwoom:'KIWOOM'};let CHN=null,CHW=62,CHH=1.4;   /* CHW: 가슴 글자가 차지할 너비(이보다 넓으면 앞에서 볼 때 양 끝이 옆구리로 넘어간다), CHH: 줄일 때 세로는 덜 줄인다 */
 class Rig{
   constructor(o){o=o||{};const R=this;R.o=o;R.rd=0;R.ph=Math.random()*6;R.id=rigN++;const G_=rigGeo(o);
     R.ts=o.hi?2:1;R.jc=document.createElement('canvas');R.jc.width=R.jc.height=512*R.ts;   /* 타자·투수는 두 배 해상도 */R.jt=new THREE.CanvasTexture(R.jc);R.jt.encoding=THREE.sRGBEncoding;R.jt.anisotropy=MAXA;R.mat=toon('#fff',{map:R.jt,alphaTest:.5});
@@ -1514,7 +1515,9 @@ class Rig{
       x.strokeStyle=u.numCol;x.lineWidth=3.2;x.beginPath();x.moveTo(cx-22,41);x.lineTo(cx,64);x.lineTo(cx+22,41);x.stroke();
       x.fillStyle=shade(u.jersey,-.28);for(const by of [130,164,198,232]){x.beginPath();x.arc(cx,by,3,0,7);x.fill();}}
     x.fillStyle=u.numCol;
-    if(nm){x.font='36px '+FONT;for(const cx of [0,256]){x.save();x.translate(cx,100);x.scale(.78*M,1);x.fillText(nm,0,0);x.restore();}}
+    /* 가슴 글자: 팀마다 정해 둔 영문(CHEST). 긴 글자는 가슴 너비에 맞게 줄인다 */
+    if(nm){if(!CHN){CHN={};for(const t of TEAMS)CHN[t.short]=CHEST[t.id];}const ct=CHN[nm]||nm;x.font='36px '+FONT;const cs=Math.min(1,CHW/(x.measureText(ct).width*.78||1));
+      for(const cx of [0,256]){x.save();x.translate(cx,100);x.scale(.78*M*cs,Math.min(1,cs*CHH));x.fillText(ct,0,0);x.restore();}}
     if(num!=null){x.lineWidth=9;x.strokeStyle=u.jersey;
       x.font='32px '+FONT;x.save();x.translate(226,150);x.scale(.8*M,1);x.fillText(num,0,0);x.restore();
       if(pn){x.font='31px '+FONT;x.save();x.translate(128,72);x.scale(.74*M,1);x.fillText(pn,0,0);x.restore();}
@@ -3257,7 +3260,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1211-0259',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1211-0319',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
