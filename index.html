@@ -718,7 +718,15 @@ const FACES=[
 {const HAIR=['#24170f','#3b2616','#1a161d','#5a3a1c','#15131a','#6b4a26','#2b1c12','#4a2c14'],FX=[undefined,'st','fr','ba','mo',undefined];
   for(let v=1;v<4;v++)for(let i=0;i<12;i++){const b=FACES[i];
     FACES.push(Object.assign({},b,{hair:HAIR[(i*3+v*5)%HAIR.length],bang:(b.bang+v)%4,mouth:(b.mouth+v*2)%5,eb:(b.eb+v)%2,es:(b.es+v)%3,br:(b.br+v)%3,fx:FX[(i+v*2)%FX.length]}));}}
-function drawFace(x,cx,cy,k,f,ex){const E=36*k;x.lineCap='round';x.lineJoin='round';
+/* 치어리더 얼굴(f.girl): 평소 얼굴을 그린 뒤 속눈썹과 분홍 볼, 입술 빛을 더한다 */
+function drawFace(x,cx,cy,k,f,ex){drawFace0(x,cx,cy,k,f,ex);if(!f||!f.girl)return;const E=36*k,shut=ex==='joy'||ex==='cry';x.lineCap='round';
+  for(const s of [-1,1]){const e0=cx+s*E,X=a=>e0+s*a*k,Y=b=>cy+b*k;
+    x.fillStyle='rgba(255,110,140,.26)';x.beginPath();x.ellipse(cx+s*57*k,cy+29*k,15*k,8.5*k,0,0,7);x.fill();
+    x.strokeStyle='#1a100b';x.lineWidth=3.8*k;x.beginPath();
+    if(shut){x.moveTo(X(18),Y(5));x.lineTo(X(29),Y(1));x.moveTo(X(13),Y(-7));x.lineTo(X(23),Y(-15));}
+    else{x.moveTo(X(19),Y(-9));x.lineTo(X(30),Y(-15));x.moveTo(X(16),Y(-15));x.lineTo(X(25),Y(-24));x.moveTo(X(21),Y(-2));x.lineTo(X(31),Y(-4));}
+    x.stroke();}}
+function drawFace0(x,cx,cy,k,f,ex){const E=36*k;x.lineCap='round';x.lineJoin='round';
   /* 표정: cry=엉엉 우는 얼굴, joy=활짝 웃는 얼굴 */
   if(ex==='sad'||ex==='mad'){const mad=ex==='mad';
     for(const s of [-1,1]){const e0=cx+s*E,X=a=>e0+s*a*k,Y=b=>cy+b*k;
@@ -1392,7 +1400,7 @@ const gCage=()=>mergeG([(()=>{const g=new THREE.TorusGeometry(.162,.017,8,28);g.
   ...[.035,-.075].map(y=>{const g=new THREE.CylinderGeometry(.013,.013,.32,6);g.rotateZ(Math.PI/2);g.translate(0,y,.208);return g;}),
   (()=>{const g=new THREE.CylinderGeometry(.013,.013,.35,6);g.translate(0,-.03,.214);return g;})(),gBox(.15,.05,.06,0,-.2,.16)]);
 const RG={};
-function rigGeo(o){const k=[o.glove,o.gear,o.bat,o.helmet].map(v=>v?1:0).join('');if(RG[k])return RG[k];const G_={},S=uvC;
+function rigGeo(o){const k=[o.glove,o.gear,o.bat,o.helmet,o.girl].map(v=>v?1:0).join('');if(RG[k])return RG[k];const G_={},S=uvC;
   /* 몸통: 어깨는 조금 좁히고 허리·배는 통통하게(머리 큰 캐릭터에 맞는 통짜 몸통) */
   const torso=()=>{const g=new THREE.LatheGeometry(smP([[0,-.06],[.11,-.055],[.166,-.01],[.172,.035],[.175,.08],[.178,.12],[.181,.16],[.184,.2],[.186,.29],[.172,.35],[.14,.393],[.1,.42],[.07,.431],[0,.436]],2).map(p=>new THREE.Vector2(p[0],p[1])),28);g.scale(1.1,1,.82);
       const u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<u.count;i++)u.setY(i,(p.getY(i)+.06)/.52);return uvR(g,.1875,.5);},
@@ -1407,10 +1415,10 @@ function rigGeo(o){const k=[o.glove,o.gear,o.bat,o.helmet].map(v=>v?1:0).join(''
       gSph(.027,10,8,1,1,1,0,rc*HSY,0)])),
     hair=()=>mergeG([-1,-.5,0,.5,1].map(a=>gSpike(1.98+Math.abs(a)*.07,Math.PI+a*.95,.056,.12)));
   const hp=NEWPART?[partGeo('head'),partGeo('ears'),partGeo('hair')]:[uvR(head(),.5,1),S(mergeG([1,-1].map(s=>gSph(.044,12,10,.55,1,.8,s*(HR*HSX+.002),-.045,0))),'skin'),S(hair(),'hair')];
-  if(!o.helmet)hp.push(NEWPART?partGeo(o.gear?'capc':'cap'):S(hat(),'cap'));
-  if(!o.gear)hp.push(NEWPART&&!o.helmet?partGeo('capemb'):gEmb(rc*1.012));
+  if(!o.helmet&&!o.girl)hp.push(NEWPART?partGeo(o.gear?'capc':'cap'):S(hat(),'cap'));
+  if(!o.gear&&!o.girl)hp.push(NEWPART&&!o.helmet?partGeo('capemb'):gEmb(rc*1.012));
   if(o.gear)hp.push(S(gCage(),'gear'));
-  G_.head=mergeG(hp);G_.headO=mergeG([head(),hat(),hair()]);if(o.helmet)G_.helm=hat();
+  G_.head=mergeG(hp);G_.headO=o.girl?head():mergeG([head(),hat(),hair()]);if(o.helmet)G_.helm=hat();
   const ua=()=>gProf([[.068,0],[.071,-.07],[.06,-UA]]),fa=()=>gProf([[.058,0],[.063,-.08],[.05,-FA]]);
   G_.ua=mergeG([S(ua(),'sleeve'),S(gRing(.0695,-UA+.05,.026),'trim'),S(gSph(.067,10,8,1,1,1,0,-UA,0),'sleeve')]);G_.uaO=ua();
   G_.fa=[0,1].map(i=>{const gl=o.glove&&i===0,sc=gl?(o.gear?1.3:1):o.bat?1.06:1,h=gl?gGlove():gHand(i?-1:1,o.bat);h.scale(sc,sc,sc);h.translate(0,-FA-.035,0);const ho=h.clone(),
@@ -1515,7 +1523,7 @@ class Rig{
     const mk=(g,p,og,m)=>{const x=new THREE.Mesh(g,m||R.mat);x.castShadow=true;p.add(x);if(og)x.add(new THREE.Mesh(og,M_OUT));return x;};
     if(!o.sk){mk(G_.hips,hips,G_.hipsO);mk(G_.torso,torso,G_.torsoO);}
     const head=R.head=new THREE.Group();head.position.set(0,NEWPART?.63:.642,0);torso.add(head);mk(G_.head,head,G_.headO);if(NEWPART)R.fr=mk(partGeo('fringe'),head,null);
-    if(o.helmet){R.helm=new THREE.MeshPhongMaterial({color:'#fff',shininess:95,specular:'#8a8a8a'});R.helm.onBeforeCompile=rimFx;mk(G_.helm,head,null,R.helm);R.hnum=mk(hnumGeo(),head);R.hnum.castShadow=false;}
+    if(o.helmet){R.helm=new THREE.MeshPhongMaterial({color:'#fff',shininess:95,specular:'#8a8a8a'});R.helm.onBeforeCompile=rimFx;mk(G_.helm,head,null,R.helm);}
     R.arm=[1,-1].map((s,i)=>{const j1=new THREE.Group(),j2=new THREE.Group(),h=new THREE.Object3D();j1.position.set(s*.186,.35,0);j2.position.y=-UA;h.position.y=-FA-.035;torso.add(j1);j1.add(j2);j2.add(h);
       /* 방망이를 드는 선수는 손을 따로 달아 손목(w)을 돌릴 수 있게 한다 — 주먹의 손가락 줄이 방망이와 나란히 놓여야 쥔 것처럼 보인다 */
       let w=null,gw=null,fm=null,om=null;
@@ -1535,15 +1543,15 @@ class Rig{
   setU(u,num,nm,pn,fs,cl){const R=this,M=R.flip?-1:1,fv=fs?faceOf(fs):(num==null?R.id*5+2:num*5+R.id%2)%FACES.length,sock=u.sock||u.sleeve,
       k=[u.jersey,u.sleeve,u.cap,u.pants,sock,u.numCol,num,nm,pn,fv,fontGen,M,cl||''].join('|'),ex=R.ex||'';
     /* 표정만 바뀌었으면 얼굴만 다시 그린다 */
-    if(k===R.jk){if(ex!==R.jx){R.jx=ex;const x=R.jc.getContext('2d');x.setTransform(R.ts,0,0,R.ts,0,0);x.globalAlpha=1;paintHead(x,FACES[fv],ex);R.jt.needsUpdate=true;}return;}
+    if(k===R.jk){if(ex!==R.jx){R.jx=ex;const x=R.jc.getContext('2d');x.setTransform(R.ts,0,0,R.ts,0,0);x.globalAlpha=1;paintHead(x,R.fo||FACES[fv],ex);R.jt.needsUpdate=true;}return;}
     R.jk=k;R.jx=ex;
     if(!CHN){CHN={};for(const t of TEAMS)CHN[t.short]=t.id;}const tid=nm?CHN[nm]:null;
     if(R.helm)R.helm.color.set(u.cap);
     /* 체형: 선수마다 키와 덩치가 조금씩 다르다(힘이 센 타자일수록 덩치가 크다). 머리 크기는 그대로. 포수·심판은 미트 위치가 어긋나지 않게 그대로 둔다 */
     {const bn=pn||fs;if(R.o.gear||!bn){R.bw=R.bh=1;}else{const h=nmHash(bn),a=(h>>>8&255)/255,b=(h>>>16&255)/255,p=pwrOf(bn),q=p==null?a:clamp((p-45)/50,0,1);R.bw=.92+.2*(.65*q+.35*a);R.bh=.945+.11*b;}
       {const hs=NEWPART?HSC:1;R.head.scale.set(hs/R.bw,hs/R.bh,hs/R.bw);}}
-    const x=R.jc.getContext('2d'),f=FACES[fv];x.setTransform(R.ts,0,0,R.ts,0,0);x.globalAlpha=1;x.clearRect(0,416,512,64);paintHead(x,f,ex);
-    const pc=Object.assign({skin:f.skin,sleeve:u.sleeve,cap:u.cap,pants:u.pants,sock,hair:f.hair,trim:u.numCol,guard:shade(u.cap,-.5),arm:fv%3===1?shade(u.cap,-.6):f.skin,glove:GLV[R.id%GLV.length],web:shade(GLV[R.id%GLV.length],-.42)},PALC);
+    const x=R.jc.getContext('2d'),f=R.fo||FACES[fv];x.setTransform(R.ts,0,0,R.ts,0,0);x.globalAlpha=1;x.clearRect(0,416,512,64);paintHead(x,f,ex);
+    const pc=Object.assign({skin:f.skin,sleeve:u.sleeve,cap:u.cap,pants:u.pants,sock,hair:f.hair,trim:u.numCol,guard:shade(u.cap,-.5),arm:fv%3===1&&!R.fo?shade(u.cap,-.6):f.skin,glove:GLV[R.id%GLV.length],web:shade(GLV[R.id%GLV.length],-.42)},PALC);
     for(const n in PAL){x.fillStyle=pc[n];x.fillRect(PAL[n]*32,480,32,32);}
     [shade(f.skin,-.2),shade(f.hair,.28),'#25252b',shade(u.cap,-.4)].forEach((c,i)=>{x.fillStyle=c;x.fillRect(64+i*32,448,32,32);});if(R.fr)R.fr.visible=f.bang>0;
     /* 모자 글자(글자만 보이고 바탕은 투명) */
@@ -2647,11 +2655,20 @@ if(CQON){
     G_TAIL=(()=>{const g=new THREE.SphereGeometry(.075,10,8);g.scale(.85,1.75,.85);g.translate(0,-.1,0);return g;})(),
     G_BOW=new THREE.SphereGeometry(.045,8,6),
     G_MEGA=mergeG([(()=>{const g=new THREE.CylinderGeometry(.034,.115,.26,14,1,true);g.translate(0,-.13,0);return g;})(),(()=>{const g=new THREE.CylinderGeometry(.036,.036,.07,10);g.translate(0,.03,0);return g;})()]);
-  CQR=CQP.map((P,i)=>{const r=new Rig({sk:1}),A={};r.root.traverse(o=>{o.castShadow=false;});
-    if(i){A.col=toon('#2f66e0');A.wht=toon('#ffffff');A.skt=toon('#ffffff',{side:THREE.DoubleSide});A.hem=toon('#2f66e0',{side:THREE.DoubleSide});A.hair=toon('#24170f');
+  /* 치어리더는 모자 없이 머리카락(앞머리 있는 단발 바탕 + 양 갈래 또는 긴 생머리와 머리띠), 속눈썹 있는 얼굴, 민소매·맨다리로 선수와 달라 보이게 한다 */
+  const hsph=(ps,pl,ts,tl)=>{const g=new THREE.SphereGeometry(HR+.016,28,14,ps,pl,ts,tl);g.scale(HSX,HSY,HSZ);return g;},
+    G_HTOP=(()=>{const g=hsph(0,6.2832,0,1.62);g.rotateX(-.36);return g;})(),G_HBACK=hsph(Math.PI-.5,Math.PI+1,1,1.45),
+    G_HLONG=(()=>{const g=new THREE.CylinderGeometry(.238,.205,.3,16,1,true,Math.PI*.5+.2,Math.PI-.4);g.translate(0,-.2,0);g.scale(HSX,1,.92);return g;})(),
+    G_BAND=(()=>{const g=new THREE.TorusGeometry(HR+.022,.02,6,22,Math.PI);g.scale(HSX,HSY,1);g.rotateX(-.25);return g;})(),
+    CQFO=[null,{skin:'#fbdcc0',hair:'#2a1a12',eye:'#6a3c1a',mouth:1,bang:0,eb:0,es:1,br:0,girl:1},{skin:'#f8d3ae',hair:'#5a3a1c',eye:'#34406a',mouth:0,bang:0,eb:0,es:1,br:0,girl:1},
+      {skin:'#f9d8b6',hair:'#1a161d',eye:'#2f5a4a',mouth:1,bang:0,eb:0,es:1,br:0,girl:1},{skin:'#f6cda6',hair:'#7a4a22',eye:'#7a4d24',mouth:1,bang:0,eb:0,es:1,br:0,girl:1}];
+  CQR=CQP.map((P,i)=>{const r=new Rig(i?{sk:1,girl:1}:{sk:1}),A={};r.fo=CQFO[i];r.root.traverse(o=>{o.castShadow=false;});
+    if(i){A.col=toon('#2f66e0');A.wht=toon('#ffffff');A.skt=toon('#ffffff',{side:THREE.DoubleSide});A.hem=toon('#2f66e0',{side:THREE.DoubleSide});A.hair=toon('#24170f',{side:THREE.DoubleSide});
       r.arm.forEach((a,k)=>{const q=new THREE.Group();q.position.y=-FA-.085;q.add(new THREE.Mesh(G_POM[0],k?A.col:A.wht),new THREE.Mesh(G_POM[1],k?A.wht:A.col));q.children[1].rotation.set(1,2,.5);a.j2.add(q);a.pom=q;});
-      const s=new THREE.Mesh(G_SKT,A.skt);s.scale.z=.8;r.hips.add(s);const h=new THREE.Mesh(G_HEM,A.hem);h.scale.z=.8;r.hips.add(h);
-      for(const sx of [-1,1]){const t=new THREE.Mesh(G_TAIL,A.hair);t.position.set(sx*.27,.2,-.05);t.rotation.z=sx*.5;r.head.add(t);const b=new THREE.Mesh(G_BOW,A.col);b.position.set(sx*.265,.215,-.05);r.head.add(b);}}
+      const s=new THREE.Mesh(G_SKT,A.skt);s.scale.set(1.14,1.12,1.06);r.hips.add(s);const h=new THREE.Mesh(G_HEM,A.hem);h.scale.set(1.14,1.12,1.06);r.hips.add(h);
+      r.head.add(new THREE.Mesh(G_HTOP,A.hair),new THREE.Mesh(G_HBACK,A.hair));
+      if(i%2)for(const sx of [-1,1]){const t=new THREE.Mesh(G_TAIL,A.hair);t.position.set(sx*.262,.1,-.07);t.rotation.z=sx*.42;t.scale.setScalar(1.3);r.head.add(t);const b=new THREE.Mesh(G_BOW,A.col);b.position.set(sx*.262,.115,-.07);b.scale.setScalar(1.25);r.head.add(b);}
+      else{r.head.add(new THREE.Mesh(G_HLONG,A.hair),new THREE.Mesh(G_BAND,A.col));}}
     else{A.col=toon('#2f66e0',{side:THREE.DoubleSide});const m=new THREE.Mesh(G_MEGA,A.col);m.position.y=-FA-.06;r.arm[1].j2.add(m);}
     r.A=A;return r;});
   /* 진짜 몸은 레이어 1(가까운 화면·작은 창), 가벼운 인형은 레이어 2(먼 화면) — 한 사람이 삼각형 2만 4천 개라 다섯이 다 보이면 그릴 것이 거의 두 배가 된다 */
@@ -2705,8 +2722,8 @@ function cheerGo(now,hr){if(!CQR)return;CQ.joyT=now+(hr?5200:3800);if(now-CQ.las
 function cheerDress(){const tm=G&&G.tm?(G.tm[1]||G.tm[0]):null,k=(tm?tm.id:'-')+'|'+fontGen;if(k===CQ.key)return;CQ.key=k;
   const c=tm?tm.color:'#2f66e0',nm=tm?tm.short:null,cl=tm?CAPL[tm.id]:null;chStage.side.color.set(c);chStage.M.team.color.set(c);
   {const k=new THREE.Color();for(let i=0;i<10;i++){const p=i>>1,sd=i&1;chStage.arm.setColorAt(i,k.set(p?'#ffffff':c));chStage.pm.setColorAt(i,k.set(sd?c:'#ffffff'));}chStage.arm.instanceColor.needsUpdate=true;chStage.pm.instanceColor.needsUpdate=true;}
-  CQR.forEach((r,i)=>{const f=FACES[faceOf(CQFS[i])];r.U=i?[{jersey:c,sleeve:'#ffffff',cap:c,pants:'#fbfaf6',sock:c,numCol:'#ffffff'},null,nm,null,CQFS[i],cl]:[{jersey:'#f7f5f0',sleeve:c,cap:c,pants:'#2a2f3d',sock:c,numCol:c},null,nm,null,CQFS[i],cl];
-    r.ex='';r.setU.apply(r,r.U);r.A.col.color.set(c);if(i){r.A.hem.color.set(c);r.A.hair.color.set(f.hair);}
+  CQR.forEach((r,i)=>{const f=r.fo||FACES[faceOf(CQFS[i])];r.U=i?[{jersey:c,sleeve:f.skin,cap:c,pants:f.skin,sock:c,numCol:'#ffffff'},null,nm,null,CQFS[i],null]:[{jersey:'#f7f5f0',sleeve:c,cap:c,pants:'#2a2f3d',sock:c,numCol:c},null,nm,null,CQFS[i],cl];
+    r.ex='';r.setU.apply(r,r.U);r.A.col.color.set(c);if(i){r.A.hem.color.set(c);r.A.hair.color.set(f.hair);r.bw=.86;r.bh=.97;const hs=NEWPART?HSC:1;r.head.scale.set(hs/r.bw,hs/r.bh,hs/r.bw);}
     const w=chW(CQP[i][0],CQP[i][1]);r.root.position.set(w[0],CQY,w[1]);r.root.rotation.y=CQT+Math.PI;r.root.scale.set(CQSC*r.bw,CQSC*r.bh,CQSC*r.bw);});}
 /* 동작: 치어리더 춤(여덟 박자) · 쉬기 · 뛰기, 응원단장 지휘 */
 const CQK=[[[-.36,1.26,.06],[.36,1.26,.06]],[[-.2,.86,.34],[.2,.86,.34]],[[-.42,1.2,.05],[.26,.62,.16]],[[-.2,.86,.34],[.2,.86,.34]],[[-.26,.62,.16],[.42,1.2,.05]],[[-.2,.86,.34],[.2,.86,.34]],[[-.5,.96,.04],[.5,.96,.04]],[[-.22,.66,.2],[.22,.66,.2]]];
@@ -2906,7 +2923,7 @@ function planPlay(g,tr,bunt){
           go(cover(2,fl.id,fl.x),0,38.8,Math.min(2,t2));go(cover(1,fl.id),BASES[1][0],BASES[1][1],2);
           thr(P0,BASES[2],tF);const t1=thr(BASES[2],BASES[1],t2+.4),dp=t1<tb(1);
           pl.type=dp?'DP':'FC';pl.outsAdd=dp?2:1;mv(r1,1,2,.4,true,t2);mv(batter,0,1,.5,dp,t1);
-          if(st.outs+pl.outsAdd<3){if(r3)mv(r3,3,4,.4);if(r2)mv(r2,2,3,.4);}
+          if(st.outs+pl.outsAdd<3){if(r3)mv(r3,3,4,.4);if(r2)mv(r2,2,3,.4);}else for(const [r,b] of [[r3,3],[r2,2]])if(r){mv(r,b,b+1,.4);pl.moves[pl.moves.length-1].cos=1;}
           ev(t2,()=>{SFX.pop();toast('2루 아웃!','o',800);SFX.out();});
           ev(t1,()=>{SFX.pop();if(dp){toast('병살!','o');SFX.out();}else toast('1루 세이프','b');});
         }else{
@@ -3390,7 +3407,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1211-1038',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1211-1104',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
