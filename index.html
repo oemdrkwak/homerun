@@ -1068,35 +1068,45 @@ function drawJB(){const x=jbX,w=1024,h=384,g=G,sc=!!(g&&g.mode==='game'&&jbTxt[0
   x.fillStyle='rgba(255,255,255,.05)';for(let y=0;y<h;y+=8)x.fillRect(0,y,w,3);
   x.textAlign='center';x.textBaseline='middle';
   if(!sc){x.fillStyle='#ffd23f';x.font='150px '+FONT;x.fillText(jbTxt[0],w/2,h*.36,w*.9);x.fillStyle='#d5ecff';x.font='101px '+FONT;x.fillText(jbTxt[1],w/2,h*.76,w*.9);}
-  else{const N=Math.max(g.innings||1,g.inn),n=Math.min(9,N),i0=N-n,xT=190,xR=680,cw=Math.min(82,(xR-xT)/n),sw=(w-12-xR)/4,yH=10,hH=42,rh=70,yI=yH+hH+rh*2,cf=Math.min(52,cw*.98);
+  /* 실제 구장 전광판처럼: 양쪽에 두 팀 타순(지금 타자는 노란 띠, 맨 아래는 투수), 가운데 위는 이닝별 점수, 가운데 아래는 타자 소개 */
+  else{const N=Math.max(g.innings||1,g.inn),n=Math.min(9,N),i0=N-n,SW=214,X0=SW,WC=w-SW*2,xT=X0+134,sw=46,xR=X0+WC-6-sw*4,cw=Math.min(82,(xR-xT)/n),yH=10,hH=42,rh=70,yI=yH+hH+rh*2,cf=Math.min(52,cw*.98);
     const tot=[g.score,g.hN||[0,0],g.eN||[0,0],g.bN||[0,0]];
-    x.fillStyle='rgba(0,0,0,.3)';x.fillRect(0,0,w,yH+hH);
-    x.font='34px '+FONT;for(let i=0;i<n;i++){const k=i0+i+1;x.fillStyle=k===g.inn&&!g.over?'#ffd23f':'#9fc3ff';x.fillText(k,xT+cw*(i+.5),yH+hH/2+2);}
+    for(let t=0;t<2;t++){const tm=g.tm[t],px=t?w-SW+2:10,pw=SW-12,hh=46,r2=(h-27-hh)/10,cur=!g.over&&g.half===t&&g.cur&&g.cur.bat?g.cur.num:0,P=g.pit&&g.pit[t];
+      x.fillStyle='rgba(0,0,0,.36)';x.fillRect(px,10,pw,h-20);x.fillStyle=tm.color;x.fillRect(px,10,pw,hh);
+      const mo=masDraw(x,tm.id,px+25,10+hh/2,38);x.textAlign='center';x.fillStyle='#fff';x.font='32px '+FONT;x.fillText(tm.short,px+pw/2+(mo?16:0),10+hh/2+2,pw-(mo?64:16));
+      for(let k=0;k<10;k++){const y=10+hh+r2*k,cy=y+r2/2+2,on=k<9&&cur===k+1,nm=k<9?(on?g.cur.bat[0]:((tm.bat||[])[k]||[''])[0]):(P&&P.list&&P.list[P.i]?P.list[P.i][0]:'');
+        if(on){x.fillStyle='#ffd23f';x.fillRect(px+2,y+1,pw-4,r2-2);}else if(k===9){x.fillStyle='rgba(111,182,255,.24)';x.fillRect(px+2,y+1,pw-4,r2-3);}
+        x.textAlign='center';x.font='25px '+FONT;x.fillStyle=on?'#0c1c48':k<9?'#ffd23f':'#8fd0ff';x.fillText(k<9?k+1:'P',px+22,cy);
+        x.textAlign='left';x.font='28px '+FONT;x.fillStyle=on?'#0c1c48':'#fff';x.fillText(nm||'',px+46,cy,pw-54);}}
+    x.textAlign='center';
+    x.fillStyle='rgba(0,0,0,.3)';x.fillRect(X0,0,WC,yH+hH);
+    x.font='32px '+FONT;for(let i=0;i<n;i++){const k=i0+i+1;x.fillStyle=k===g.inn&&!g.over?'#ffd23f':'#9fc3ff';x.fillText(k,xT+cw*(i+.5),yH+hH/2+2);}
     'RHEB'.split('').forEach((c,i)=>{x.fillStyle=i?'#d5ecff':'#ffd23f';x.fillText(c,xR+sw*(i+.5),yH+hH/2+2);});
     for(let t=0;t<2;t++){const y=yH+hH+rh*t,cy=y+rh/2+3,tm=g.tm[t],bat=!g.over&&g.half===t;
-      const X=16,Y=y+6,Wd=xT-28,Ht=rh-12,r=12;x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+Wd,Y,X+Wd,Y+Ht,r);x.arcTo(X+Wd,Y+Ht,X,Y+Ht,r);x.arcTo(X,Y+Ht,X,Y,r);x.arcTo(X,Y,X+Wd,Y,r);x.closePath();
+      const X=X0+8,Y=y+6,Wd=xT-X0-14,Ht=rh-12,r=12;x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+Wd,Y,X+Wd,Y+Ht,r);x.arcTo(X+Wd,Y+Ht,X,Y+Ht,r);x.arcTo(X,Y+Ht,X,Y,r);x.arcTo(X,Y,X+Wd,Y,r);x.closePath();
       x.fillStyle=tm.color;x.fill();x.lineWidth=bat?6:2;x.strokeStyle=bat?'#ffd23f':'rgba(255,255,255,.45)';x.stroke();
-      {const mo=masDraw(x,tm.id,X+31,cy-3,50);x.fillStyle='#fff';x.font='44px '+FONT;x.fillText(tm.short,X+Wd/2+(mo?25:0),cy,Wd-(mo?70:20));}
+      x.fillStyle='#fff';x.font='40px '+FONT;x.fillText(tm.short,X+Wd/2,cy,Wd-16);
       for(let i=0;i<n;i++){const k=i0+i+1,cur=bat&&k===g.inn,played=k<g.inn||(k===g.inn&&(t===0||g.half===1));
         if(cur){x.fillStyle='rgba(255,210,63,.22)';x.fillRect(xT+cw*i+3,y+5,cw-6,rh-10);}
         if(played){x.fillStyle=cur?'#ffd23f':'#fff';x.font=cf+'px '+FONT;x.fillText(g.over&&g.line[t][k-1]==null?'-':g.line[t][k-1]||0,xT+cw*(i+.5),cy,cw-10);}}
-      for(let i=0;i<4;i++){x.fillStyle=i?'#fff':'#ffd23f';x.font=(i?50:56)+'px '+FONT;x.fillText(tot[i][t],xR+sw*(i+.5),cy,sw-12);}}
+      for(let i=0;i<4;i++){x.fillStyle=i?'#fff':'#ffd23f';x.font=(i?44:50)+'px '+FONT;x.fillText(tot[i][t],xR+sw*(i+.5),cy,sw-8);}}
     x.strokeStyle='rgba(255,255,255,.2)';x.lineWidth=2;x.beginPath();
-    for(const y of [yH+hH,yH+hH+rh]){x.moveTo(10,y);x.lineTo(w-10,y);}
+    for(const y of [yH+hH,yH+hH+rh]){x.moveTo(X0+6,y);x.lineTo(X0+WC-6,y);}
     for(let i=0;i<=n;i++){x.moveTo(xT+cw*i,10);x.lineTo(xT+cw*i,yI);}for(let i=0;i<4;i++){x.moveTo(xR+sw*i,10);x.lineTo(xR+sw*i,yI);}x.stroke();
     /* 타자 소개 */
-    x.fillStyle='rgba(0,0,0,.36)';x.fillRect(0,yI,w,h-yI);x.fillStyle='#6fb6ff';x.fillRect(10,yI-2,w-20,4);
+    x.fillStyle='rgba(0,0,0,.36)';x.fillRect(X0,yI,WC,h-yI);x.fillStyle='#6fb6ff';x.fillRect(X0+4,yI-2,WC-8,4);
     const c=g.cur,tm=g.tm[g.half],my=yI+(h-10-yI)/2;
-    if(g.over||!c||!c.bat||jbTxt[1]==='공격'){x.fillStyle='#ffd23f';x.font='84px '+FONT;x.fillText(g.over?'경기 끝!':`${g.inn}회${g.half?'말':'초'}  ${tm.name} 공격`,w/2,my+4,w*.9);}
-    else{const b=c.bat,pi=pinf(tm,b[0]),td=g.ps&&g.ps[tm.id+'|'+b[0]],ss=psSeason(g,g.half,b[0]),xL=188,y1=yI+54,y2=yI+134;
-      facePic(jbFace,faceOf(b[0]),tm.color,CAPL[tm.id]);x.drawImage(jbFace,14,yI+6,168,168);
-      x.textAlign='left';x.fillStyle='#9fc3ff';x.font='40px '+FONT;const t1=`${c.num}번 타자`;x.fillText(t1,xL,y1+6);let xx=xL+x.measureText(t1).width+18;
-      x.fillStyle='#fff';x.font='72px '+FONT;x.fillText(b[0],xx,y1,330);xx+=Math.min(330,x.measureText(b[0]).width)+22;
-      if(pi){x.fillStyle='#9fc3ff';x.font='38px '+FONT;x.fillText(`No.${pi[0]} · ${handTxt(pi)}`,xx,y1+8,Math.max(60,w-22-xx));}
+    if(g.over||!c||!c.bat||jbTxt[1]==='공격'){x.fillStyle='#ffd23f';x.font='60px '+FONT;x.fillText(g.over?'경기 끝!':`${g.inn}회${g.half?'말':'초'}  ${tm.name} 공격`,X0+WC/2,my+4,WC*.92);}
+    else{const b=c.bat,pi=pinf(tm,b[0]),td=g.ps&&g.ps[tm.id+'|'+b[0]],ss=psSeason(g,g.half,b[0]),xL=X0+172,xE=X0+WC-14,y1=yI+48,y2=yI+106,y3=yI+154;
+      facePic(jbFace,faceOf(b[0]),tm.color,CAPL[tm.id]);x.drawImage(jbFace,X0+8,yI+14,156,156);
+      x.textAlign='left';x.fillStyle='#9fc3ff';x.font='30px '+FONT;const t1=`${c.num}번 타자`;x.fillText(t1,xL,y1+6);let xx=xL+x.measureText(t1).width+12;
+      x.fillStyle='#fff';x.font='60px '+FONT;x.fillText(b[0],xx,y1,210);xx+=Math.min(210,x.measureText(b[0]).width)+12;
+      if(pi&&xE-xx>50){x.fillStyle='#9fc3ff';x.font='26px '+FONT;x.fillText(`No.${pi[0]}`,xx,y1+10,xE-xx);}
       const tdT=td&&td.ab+td.bb?(td.ab?`${td.ab}타수 ${td.h}안타`:'')+(td.hr?` ${td.hr}홈런`:'')+(td.bb?` ${td.bb}볼넷`:''):'첫 타석';
       const ssT=ss&&ss[0]?`타율 ${(ss[1]/ss[0]).toFixed(3).replace(/^0/,'')} · 홈런 ${ss[2]}`:ss&&ss[3]?`볼넷 ${ss[3]}`:'첫 타석';
-      x.font='44px '+FONT;x.fillStyle='#9fc3ff';x.fillText('오늘',xL,y2);x.fillStyle='#fff';x.fillText(tdT.trim(),xL+92,y2,330);
-      x.textAlign='right';x.fillStyle='#ffd23f';x.fillText(ssT,w-22,y2,300);const sx=w-22-Math.min(300,x.measureText(ssT).width)-14;x.fillStyle='#9fc3ff';x.fillText('시즌',sx,y2);
+      x.font='36px '+FONT;x.fillStyle='#9fc3ff';x.fillText('오늘',xL,y2);x.fillStyle='#fff';x.fillText(tdT.trim(),xL+76,y2,xE-xL-76-(pi?150:0));
+      if(pi){x.textAlign='right';x.fillStyle='#9fc3ff';x.font='28px '+FONT;x.fillText(handTxt(pi),xE,y2+2,140);x.textAlign='left';}
+      x.font='36px '+FONT;x.fillStyle='#9fc3ff';x.fillText('시즌',xL,y3);x.fillStyle='#ffd23f';x.fillText(ssT,xL+76,y3,xE-xL-76);
       x.textAlign='center';}}
   x.strokeStyle='#6fb6ff';x.lineWidth=10;x.strokeRect(7,7,w-14,h-14);jbTex.needsUpdate=true;}
 /* 조명탑 */
@@ -2195,7 +2205,7 @@ function jbTick(now){const g=G,gm=!!(g&&g.mode==='game'),HIT=/^(1B|2B|3B|HR)$/;
     if(gm&&pl.scored){   /* 도루·견제 플레이(scored가 없다)는 타석이 아니므로 세지 않는다 */
       if(!hit&&pl.type!=='FO'&&!pl.outsAdd)(g.eN=g.eN||[0,0])[1-b.side]++;   /* 잡을 수 있던 땅볼에 아웃이 하나도 없으면 수비 팀 실책 */
       psAdd(g,b.side,b.name,{ab:1,h:hit?1:0,hr:pl.type==='HR'?1:0,rbi:pl.scored.length});}}
-  const key=gm&&jbTxt[0]!=='HOME RUN!'?[g.inn,g.half,g.score,g.hN||'',g.eN||'',g.bN||'',g.over?1:0,g.jbV||0,jbTxt[0],jbTxt[1]].join('|'):jbTxt;
+  const key=gm&&jbTxt[0]!=='HOME RUN!'?[g.inn,g.half,g.score,g.hN||'',g.eN||'',g.bN||'',g.over?1:0,g.jbV||0,g.cur&&g.cur.bat?g.cur.num+g.cur.bat[0]:'',g.pit?g.pit.map(q=>q?q.i:'').join():'',jbTxt[0],jbTxt[1]].join('|'):jbTxt;
   if(key!==jbLast){jbLast=key;drawJB();}
   if(now>jbFitT){jbFitT=now+400;jbFit();}}
 /* 타격 화면에서 전광판이 점수판·버튼에 가리거나 화면 밖으로 잘리지 않는 자리와 크기를 찾는다.
@@ -2660,6 +2670,35 @@ if(CQON){
     const ga=new THREE.CylinderGeometry(.05*S,.045*S,.44*S,6,1);ga.translate(0,-.22*S,0);const gp=new THREE.IcosahedronGeometry(.14*S,0);gp.translate(0,-.5*S,0);
     const arm=new THREE.InstancedMesh(ga,lam('#ffffff'),10),pm=new THREE.InstancedMesh(gp,lam('#ffffff'),10);arm.layers.set(2);pm.layers.set(2);arm.frustumCulled=pm.frustumCulled=false;D.add(arm,pm);
     chStage.D=D;chStage.M=M;chStage.arm=arm;chStage.pm=pm;chStage.o=new THREE.Object3D();}}
+/* 먼 화면의 응원단: 진짜 몸을 동작별로 미리 찍어 둔 그림판(한 사람에 19장: 쉬기 1 · 춤 16 · 뛰기 2).
+   예전의 막대 인형 대신 가까이서 보는 캐릭터 모습 그대로 보이고, 그리는 것은 사각형 다섯 장뿐이다. 한 프레임에 한 장씩 찍으므로(약 1.6초) 멈칫하지 않는다 */
+const CQB={rt:null,cam:null,q:[],key:'',k:0,n:95,ok:false,fr:-1,CW:128,CH:160,NF:19,PPM:39,_c:new THREE.Color()};
+function chBakeInit(){if(!CQR||/[?&]cheerbake=0/.test(location.search))return;try{const B=CQB,rt=new THREE.WebGLRenderTarget(2048,1024);
+    rt.texture.encoding=THREE.sRGBEncoding;rt.texture.generateMipmaps=false;rt.texture.minFilter=rt.texture.magFilter=THREE.LinearFilter;rt.scissorTest=true;
+    const hw=B.CW/B.PPM/2,hh=B.CH/B.PPM/2,cam=new THREE.OrthographicCamera(-hw,hw,hh,-hh,1,60);cam.layers.set(1);
+    scene.traverse(o=>{if(o.isLight)o.layers.enable(1);});
+    const m=bas('#fff',{map:rt.texture,alphaTest:.5,side:THREE.DoubleSide});
+    CQP.forEach((P,i)=>{const g=new THREE.PlaneGeometry(hw*2,hh*2),q=new THREE.Mesh(g,m),w=chW(P[0],P[1]);q.position.set(w[0],CQY+1.8,w[1]);q.layers.set(2);q.visible=false;q.frustumCulled=false;scene.add(q);B.q.push(q);});
+    B.rt=rt;B.cam=cam;}catch(e){CQB.rt=null;}}
+function chBakeStep(){const B=CQB;if(!B.rt||!CQ.key)return;const key=CQ.key+'|'+envName;if(B.key!==key){B.key=key;B.k=0;}if(B.k>=B.n)return;
+  const i=B.k/B.NF|0,f=B.k%B.NF,r=CQR[i],m=i%2?1:-1,ex=f===0?'':f<17?'grin':'joy';if(!r.U)return;
+  if(r.ex!==ex){r.ex=ex;r.setU.apply(r,r.U);}
+  let p;if(f===0)p=i?chIdle(0,i):chLeadIdle(0);else if(f<17){const k=f-1,t=((k>>1)+(k&1?.75:.25))/2.1;p=i?chDance(t,m):chLead(t);}else{const t=((f===17?.5:1)-i*.08)/2.6;p=chJump(t,i);}
+  r.pose(p);if(i)r.arm.forEach((a,k)=>{a.pom.rotation.y=f*(k?1.3:-1.1)+i;});r.root.visible=true;
+  const w=chW(CQP[i][0],CQP[i][1]),c=B.cam;c.position.set(w[0]-CQS*20,CQY+1.8+2.6,w[1]-CQC*20);c.lookAt(w[0],CQY+1.8,w[1]);
+  const cl=B.k%16,rw=B.k>>4,vx=cl*B.CW,vy=rw*B.CH,bg=scene.background,ca=R3.getClearAlpha(),su=R3.shadowMap.autoUpdate;R3.getClearColor(B._c);
+  B.rt.viewport.set(vx,vy,B.CW,B.CH);B.rt.scissor.set(vx,vy,B.CW,B.CH);scene.background=null;R3.shadowMap.autoUpdate=false;R3.setClearColor(0x000000,0);
+  R3.setRenderTarget(B.rt);R3.render(scene,c);R3.setRenderTarget(null);
+  R3.setClearColor(B._c,ca);R3.shadowMap.autoUpdate=su;scene.background=bg;r.root.visible=false;
+  if(++B.k>=B.n){B.ok=true;B.fr=-1;chStage.D.visible=false;for(const q of B.q)q.visible=true;}}
+/* 그림판에서 지금 보여 줄 장을 고르고, 판을 카메라 쪽으로 돌린다 */
+function chBakeShow(t,wd,wj){const B=CQB;if(!B.ok)return;let fr=0;
+  if(wj>.5){const f=(t*2.6)%1;fr=f>.25&&f<.75?17:18;}else if(wd>.5){const b=t*2.1,bi=Math.floor(b),f=b-bi,i8=bi%8;fr=f<.12?2+((i8+7)%8)*2:f<.38?1+i8*2:2+i8*2;}
+  const cx=cam3.position.x,cz=cam3.position.z,e=.5/2048;
+  B.q.forEach((q,i)=>{q.rotation.y=Math.atan2(cx-q.position.x,cz-q.position.z);
+    if(fr!==B.fr){const k=i*B.NF+fr,cl=k%16,rw=k>>4,u=q.geometry.attributes.uv,u0=cl*B.CW/2048+e,u1=(cl+1)*B.CW/2048-e,v0=rw*B.CH/1024+e,v1=(rw+1)*B.CH/1024-e;u.setXY(0,u0,v1);u.setXY(1,u1,v1);u.setXY(2,u0,v0);u.setXY(3,u1,v0);u.needsUpdate=true;}});
+  B.fr=fr;}
+chBakeInit();
 function cheerMine(){return !!G&&!G.over&&(G.mode==='derby'||G.half===1);}
 /* 내 팀이 점수를 냈다(hr: 홈런) → 응원단이 뛰고, 작은 창에 잠깐 비춘다 */
 function cheerGo(now,hr){if(!CQR)return;CQ.joyT=now+(hr?5200:3800);if(now-CQ.lastT<(G&&G.mode==='derby'?15000:hr?6500:5200))return;   /* 홈런 더비는 홈런이 잇달아 나오므로 띄엄띄엄 비춘다 */CQ.lastT=now;CQ.pipT=now+(hr?3000:2600);}
@@ -2695,7 +2734,8 @@ function updCheer(now,dt){if(!CQR)return;const g=G;
     for(let i=0;i<10;i++){const p=i>>1,sd=i&1?1:-1,P=CQP[p],ph=Math.sin(Math.PI*b*.5+p*.6+(sd>0?0:Math.PI)),a=lr(lr(.28,1.45+1.1*ph,wd),2.62+Math.sin(t*30+i)*.12,wj);
       o.position.set(-P[0]+sd*.21*S,.95*S,-P[1]);o.rotation.set(-.25*wd*(1-wj),0,sd*a);o.scale.setScalar(1);o.updateMatrix();chStage.arm.setMatrixAt(i,o.matrix);if(!p)o.scale.setScalar(.001),o.updateMatrix();chStage.pm.setMatrixAt(i,o.matrix);}
     chStage.arm.instanceMatrix.needsUpdate=true;chStage.pm.instanceMatrix.needsUpdate=true;}
-  for(const r of CQR)r.root.visible=vis;if(!vis)return;
+  if(!CQ.near)chBakeShow(t,wd,wj);
+  for(const r of CQR)r.root.visible=vis;if(!vis){chBakeStep();return;}
   CQR.forEach((r,i)=>{const m=i%2?1:-1;let p;
     if(i){p=wd>0?(wd<1?mixP(chIdle(t,i),chDance(t,m),wd):chDance(t,m)):chIdle(t,i);if(wj>0)p=mixP(p,chJump(t,i),wj);r.arm.forEach((a,k)=>{a.pom.rotation.y=t*(k?5:-4)+i;});}
     else{p=wd>0?(wd<1?mixP(chLeadIdle(t),chLead(t),wd):chLead(t)):chLeadIdle(t);if(wj>0)p=mixP(p,chJump(t,0),wj);}
@@ -3350,7 +3390,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1211-1018',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1211-1038',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
