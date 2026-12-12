@@ -3891,7 +3891,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1212-0204',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1212-0936',VER='v2.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
@@ -4204,7 +4204,7 @@ $('vsRooms').addEventListener('click',e=>{const b=e.target.closest('.li');if(!b)
 /* 결과 화면: 승리 장면 뒤에 늦게 뜨므로(gfx2.js의 endGame 포장) 화면이 뜨는 때에 맞춰 손본다. 혼자 하는 경기의 전적에는 넣지 않는다 */
 {const f=show;show=function(id){if(id==='ovTitle')vsLeave();
   if(id==='ovRes'){$('btAgain').disabled=false;const g=G;if(g&&g.vs)setTimeout(()=>{if(G===g&&g.over){if(VS.rec)store.set('rec',VS.rec);vsAgainBtn();}},0);}
-  return f(id);};}
+  const r=f(id);if(id==='ovTitle')fitTitleSoon();return r;};}
 {const f=$('btAgain').onclick;$('btAgain').onclick=function(){if(G&&G.vs){ac();vsAgain();return;}return f.apply(this,arguments);};}
 
 /* --- 경기 시작 · 다시 하기 --- */
@@ -4314,7 +4314,24 @@ async function vsPitch(g){
     if(g.half===0&&g.pit[1].i!==VS.pi){VS.pi=g.pit[1].i;vsSend({t:'chg',i:VS.pi});}}};}
 /* 대전 서버에서 열었을 때만 버튼을 보여 준다 */
 if(/^http/.test(location.protocol)&&window.fetch&&window.EventSource&&!/github\.io$/.test(location.hostname))
-  fetch('api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.hrs===1){VS.ok=true;$('btVs').style.display='';document.body.classList.add('hasvs');}}).catch(()=>{});
+  fetch('api/ping',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.hrs===1){VS.ok=true;$('btVs').style.display='';document.body.classList.add('hasvs');fitTitleSoon();}}).catch(()=>{});
+
+/* 처음 화면 맞춤: 화면이 낮아서 제목과 메뉴가 겹칠 것 같으면, 제목과 메뉴를 같은 비율로 줄인다. 많이 줄여야 하면 한 줄 문구부터 숨긴다.
+   (제목 글자 아래로 그림자가 15px쯤 내려오고 3도 기울어 있어서 사이를 26px 띄운다) */
+function fitTitle(){const o=$('ovTitle');if(!o||o.classList.contains('hid'))return;
+  const lg=o.querySelector('.logo'),mn=o.querySelector('.menu'),sb=mn.querySelector('.sub');
+  mn.style.zoom='';lg.style.fontSize='';sb.style.display='';
+  const cs=getComputedStyle(o),row=cs.flexDirection==='row',av=o.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  if(!(av>50))return;
+  const mh=()=>mn.getBoundingClientRect().height,need=()=>row?Math.max(lg.offsetHeight+30,mh()):parseFloat(getComputedStyle(lg).marginTop)+lg.offsetHeight+26+mh();
+  let n=need();if(n<=av)return;
+  if(av/n<.88&&getComputedStyle(sb).display!=='none'){sb.style.display='none';n=need();if(n<=av)return;}   /* 조금만 줄이면 되면 문구는 그대로 둔다 */
+  const fs=parseFloat(getComputedStyle(lg).fontSize);
+  for(let i=0,k=1;i<3&&n>av+.5;i++){k=Math.max(.55,k*av/n);mn.style.zoom=k;if(!row)lg.style.fontSize=(fs*k)+'px';n=need();}}
+function fitTitleSoon(){fitTitle();setTimeout(fitTitle,0);setTimeout(fitTitle,350);}
+addEventListener('resize',fitTitleSoon);addEventListener('orientationchange',()=>setTimeout(fitTitleSoon,200));addEventListener('load',fitTitleSoon);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitleSoon);
+fitTitleSoon();
 
 </script>
 </body>
