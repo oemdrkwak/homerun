@@ -2996,6 +2996,8 @@ function dfPlan(pl,n,tp,rndm){const B=BASES[n%4];let from=pl.hold,tr0=Math.max(t
   const L=pl.throws[pl.throws.length-1],same=!!(keep.length&&L&&L.b[0]===B[0]&&L.b[1]===B[1]);
   const d=Math.hypot(from[0]-B[0],from[1]-B[1]),tB=same?L.t1:tr0+d/30+(d>48?1:0)+(rndm===true?gs()*.15:+rndm||0);   /* rndm: true면 흔들림을 새로 뽑고, 숫자면 그 값을 쓴다(대전에서 두 기기가 같은 값을 쓰게) */
   let v=null;for(const m of pl.moves)if(m.to===n&&m.t1>tp&&(!m.out||m.tHide>tp)&&!(pl.type==='FO'&&(m.from===0||m.cos)))v=m;
+  /* 안타로 두기로 한 타구(dfSafe): 공이 주자보다 먼저 닿고도 세이프가 되지 않게, 주자보다 살짝 늦게 닿도록 송구를 늦춘다(2026-12-16) */
+  if(IFH&&v&&!same&&dfSafe(pl,v)&&tB<v.t1+.2)return{keep,from,tr0:Math.max(tr0,v.t1+.2-Math.max(.35,d/22)),tB:v.t1+.2,d,B,v,same};
   /* 가까우면 던지지 않고 직접 밟는다. 뛰어가서는 늦고 던지면 잡을 수 있을 때는 던진다 */
   if(CARRY&&!keep.length&&!same&&!pl.gem&&pl.fid&&d>=1.5&&d<=CAR_KEEP){const ts=Math.max(tp+.08,pl.tField+.15),tC=ts+d/CAR_V,ok=!v||tC<v.t1-.1;
     if(d<=CAR_NEAR?(ok||tC<=tB+.2):(carKeep(n)===pl.fid&&ok))return{keep,from,tr0:ts,tB:tC,d,B,v,same,car:1};}
@@ -3462,7 +3464,8 @@ function frame(now){
    둘 다 2D에서 온 planPlay의 결과를 감싸서 바꾼다. ?gem=0 끄기, ?gem=9 · ?err=9 는 시험용(기회마다 무조건) */
 let FKX=1;   /* 수비 범위에 곱하는 값. 호수비가 될 수 있는 타구인지 알아볼 때만 1보다 크다(state.js의 fK) */
 const GEMH=!/[?&]gemh=0/.test(location.search),GEM_ON=!/[?&]gem=0/.test(location.search),GEM_F=/[?&]gem=9/.test(location.search),ERR_F=/[?&]err=9/.test(location.search),RPL_ON=!/[?&]rpl=0/.test(location.search),
-  GEM_K=1.3,GEM_O=2,ERR_O=2.4,ERR_M=1.1,ERR_NX=2.45,ERR_GK=2.5,ERR_TH=.35,ERR_LATE=1,GEM_PIT=1.26,_gv=new THREE.Vector3(),
+  GEM_K=1.3,GEM_O=2,ERR_O=2.4,ERR_M=1.1,ERR_NX=/[?&]ifh=0/.test(location.search)?2.45:2.65,ERR_GK=2.5,ERR_TH=.35,ERR_LATE=1,ERR_MG=/[?&]ifh=0/.test(location.search)?.2:.4,   /* ERR_MG: 실책 땅볼의 송구가 타자보다 늦는 시간(0.2초는 아웃처럼 보였다) */
+  GEM_PIT=1.26,_gv=new THREE.Vector3(),
   /* 몸을 날리는 동작의 자세 넷(사용자 의견 2026-12-12: "호수비가 자세가 너무 이상해" — 전에는 자세 하나로 선 채 널빤지처럼 넘어갔고, 글러브 팔이 땅 쪽으로 처졌고, 누운 채 곧바로 송구 동작으로 튀었다).
      A 웅크려 박차기 → B 날아가기(글러브 팔을 머리 위로 곧게, 발끝은 펴고 한쪽 무릎은 굽힘) → C 배로 떨어져 미끄러지기(글러브를 든다) → K 한쪽 무릎 꿇고 일어나기(뜬공은 글러브를 높이 들어 보이고, 땅볼은 공을 던질 손으로 옮긴다) */
   P_DV_A=PZ({hp:[0,.44,.1],tl:.55,hd:[0,-.75],ks:.25,fl:[-.13,.045,-.22],fr:[.13,.05,.16],hl:[-.1,1.02,.52],hr:[.36,.55,-.18]}),
@@ -3478,7 +3481,14 @@ const GEMH=!/[?&]gemh=0/.test(location.search),GEM_ON=!/[?&]gem=0/.test(location
 /* 내야를 빠져나간 땅볼은 안타(사용자 요청 2026-12-12: "내야를 통과하면 왠만하면 안타가 될 수 있었으면 좋겠어요").
    전에는 내야수가 외야 잔디까지 쫓아가 잡은 공으로도 1루에서 타자를 잡았다. 내야 흙(|x|+|z-19.4|<=24.9)을 IFDEEP만큼 벗어난 곳에서 잡은 공은 던져도 늦는 것으로 한다.
    planPlay(2D판에서 온 코드)에는 build.js의 rep으로 한 줄만 넣는다. 난수를 쓰지 않으므로 대전에서도 두 기기가 같다 */
-const IFDEEP=26.3;function ifDeep(fl){return Math.abs(fl.x)+Math.abs(fl.z-19.4)>IFDEEP;}
+/* 2026-12-16 사용자 지적: "땅볼을 잡았는데 세이프 … 공이 타자보다 빨리 들어왔는데 안타야".
+   유격수·2루수가 서 있는 자리(25.6·24.6)가 이미 IFDEEP 바로 안쪽이라, 옆으로 몇 걸음 가서 잡기만 해도 '빠져나간 공'이 되어 1~2초 빠른 송구도 세이프였다
+   → 흙 밖이면서 '내야수들이 선 깊이보다 4.5m 넘게 뒤'일 때만 빠져나간 공으로 본다(홈에서 잰 거리: 가운데 40.7m, 1·3루 쪽 33.7m).
+   그보다 뒤로 간 공은 내야수가 쫓아가 줍지 않고 외야수가 줍는다(build.js). 주소에 ?ifh=0 이면 전 방식 */
+const IFH=!/[?&]ifh=0/.test(location.search),IFDEEP=26.3;
+function ifDeep(fl){if(Math.abs(fl.x)+Math.abs(fl.z-19.4)<=IFDEEP)return false;if(!IFH)return true;
+  const a=Math.abs(Math.atan2(fl.x,fl.z))*57.3;return Math.hypot(fl.x,fl.z)>40.7-7*clamp((a-16)/22,0,1);}
+function ifPast(id,p){return IFH&&IFS.indexOf(id)>=0&&ifDeep(p);}
 function gemFid(pl){if(!pl.hold||!pl.fld)return'';for(const k in pl.fld){const f=pl.fld[k];if(f.tx===pl.hold[0]&&f.tz===pl.hold[1])return k;}return'';}
 /* 남은 경기에 견주어 이번 기회에 호수비를 낼 확률: 뒤로 갈수록 올라가고, 끝날 때까지 한 번도 없으면 꼭 낸다 */
 function gemP(g,X){const left=Math.max(.5,(g.innings-g.inn)*2+(g.half?1:2)-.5);if(left<=2&&!X.c)return 1;return Math.min(1,(X.n-X.c)/(GEM_O*left));}
@@ -3510,7 +3520,7 @@ function errMake(g,pl){const id=gemFid(pl);if(!id||id==='C')return null;const bm
         집는 순간(tP)에 공이 글러브로 들어가고 글러브가 땅에서 가슴으로 올라오게, 잡은 뒤 동작의 기준 시각도 tP로 바꿨다(updActors의 tF0, thrOf의 a0) */
   const L=Math.hypot(hx,hz)||1,ix=-hx/L,iz=-hz/L,arr0=.5+27.43/RUN;let R=2.2,sd=Math.random()<.5?-1:1,x2=0,z2=0,dT=1.3,N=0,TC=.3;
   const put=()=>{for(let k=0;k<2;k++){const ax=-iz*sd*.85+ix*.5,az=ix*sd*.85+iz*.5;x2=hx+ax*R;z2=hz+az*R;if(z2>3&&Math.abs(Math.atan2(x2,z2))<.76)break;sd=-sd;}};put();   /* 파울 지역으로는 굴러가지 않게 */
-  if(!fly){const B=BASES[1];N=arr0+.2-Math.hypot(x2-B[0],z2-B[1])/34-tE;if(N>ERR_NX)return null;dT=clamp(N-.55,.95,1.7);const k=(dT-.95)/.75;R=1.2+k;TC=.3+.15*k;put();}   /* N: 놓친 때부터 송구를 시작할 때까지 */
+  if(!fly){const B=BASES[1];N=arr0+ERR_MG-Math.hypot(x2-B[0],z2-B[1])/34-tE;if(N>ERR_NX)return null;dT=clamp(N-.55,.95,1.5+ERR_MG);const k=(dT-.95)/.75;R=1.2+k;TC=.3+.15*k;put();}   /* N: 놓친 때부터 송구를 시작할 때까지 */
   const tr=dT-TC-.2,tP=tE+dT,M=[],mv=(who,from,to,t0)=>M.push({who,from,to,t0,out:false,tHide:null,spd:RUN});
   if(fly){const t0=st.outs<2?tE+.2:.4;for(let b=3;b>=1;b--)if(st.b[b-1])mv(st.b[b-1],b,b+1,t0);}
   else for(const m of pl.moves)if(m.from>0)mv(m.who,m.from,m.to,m.t0);
@@ -3518,8 +3528,8 @@ function errMake(g,pl){const id=gemFid(pl);if(!id||id==='C')return null;const bm
   pl.err={id,t:tE,tP,a:[hx,hz],b:[x2,z2],fly,g:null,N};pl.type='E';pl.outsAdd=0;pl.throws=[];pl.evts=[];pl.moves=M;
   for(const m of M)m.t1=m.t0+(m.to-m.from)*27.43/m.spd;
   const arr=.5+27.43/RUN,mine=g.vsMine||g.half===0;
-  if(!fly){const B=BASES[1],d=Math.hypot(x2-B[0],z2-B[1]),t0=Math.max(tP+ERR_TH,arr+.2-d/34);if(tP+ERR_TH+d/34<arr+ERR_LATE)pl.throws.push({a:[x2,z2],b:B,t0,t1:t0+d/34,d});   /* 집자마자 던지지만 살짝 늦는다. 한참 늦을 것 같으면 던지지 않는다 */
-    pl.evts.push({t:arr,f:()=>toast('세이프!','b',800)});}
+  if(!fly){const B=BASES[1],d=Math.hypot(x2-B[0],z2-B[1]),t0=Math.max(tP+ERR_TH,arr+ERR_MG-d/34);if(tP+ERR_TH+d/34<arr+ERR_LATE)pl.throws.push({a:[x2,z2],b:B,t0,t1:t0+d/34,d});   /* 집자마자 던지지만 살짝 늦는다. 한참 늦을 것 같으면 던지지 않는다 */
+    pl.evts.push({t:arr,f:()=>IFH?toast('실책으로 세이프!','b',1000):toast('세이프!','b',800)});}
   else if(Math.hypot(x2,z2)>50){let cut=x2<0?'SS':'B2';if(cut===id)cut=cut==='SS'?'B2':'SS';const c=[x2*.45,z2*.45],d=Math.hypot(x2-c[0],z2-c[1]),t0=tP+.5,fc=pl.fld[cut];
     fc.tx=c[0];fc.tz=c[1];fc.ta=Math.max(1,tE);pl.throws.push({a:[x2,z2],b:c,t0,t1:t0+d/34,d});}   /* 외야수는 내야로 돌려준다 */
   pl.evts.push({t:tE+TC,f:()=>fldGo(pl,id,x2,z2,tr)});   /* 잠깐 멈칫했다가 쫓아간다 */
@@ -4000,7 +4010,7 @@ function planPlay(g,tr,bunt){
     }else{
       let fl=null;const pts=tr.pts;
       for(let i=tr.landI;i<pts.length&&!fl;i+=2){const p=pts[i];if(p.y>1.9)continue;let b=null;
-        for(const id in FPOS){const d=dist(id,p.x,p.z);if(.3+d/(SPD[id]*fK())<=p.t&&(!b||d<b.d))b={id,d};}
+        for(const id in FPOS){if(ifPast(id,p))continue;const d=dist(id,p.x,p.z);if(.3+d/(SPD[id]*fK())<=p.t&&(!b||d<b.d))b={id,d};}
         if(b)fl={id:b.id,t:p.t,x:p.x,z:p.z};}
       if(!fl){const p=pts[pts.length-1];let b=null;for(const id in FPOS){const d=dist(id,p.x,p.z);if(!b||d<b.d)b={id,d};}
         fl={id:b.id,t:Math.max(p.t,.3+b.d/(SPD[b.id]*fK())),x:p.x,z:p.z};}
@@ -4038,7 +4048,7 @@ function planPlay(g,tr,bunt){
           if(dH>48&&cut!==fl.id){const k=.4,c=[fl.x*k,fl.z*k],T=tA-t0-.25,tc=t0+T*.6;go(cut,c[0],c[1],Math.max(1,tF-.2));pl.throws.push({a:P0,b:c,t0,t1:tc,d:dH*.6},{a:c,b:BASES[0],t0:tc+.25,t1:tA,d:dH*.4});}
           else pl.throws.push({a:P0,b:BASES[0],t0,t1:tA,d:dH});
           ev(lead,()=>toast('홈 세이프!','b',800));ev(tA,()=>SFX.pop());
-        }else{const tbs=inf?1:nb+1>3?0:nb+1,at=n=>{const k=n||4;let a=0;for(const m of pl.moves)if(m.from<k&&m.to>=k)a=Math.max(a,m.t0+(k-m.from)*27.43/m.spd);return a;};let n=tbs,rA=at(n);if(rA&&tt(n)<rA+.2){n=nb;rA=at(n);}const B=BASES[n%4],d=Math.hypot(fl.x-B[0],fl.z-B[1]),tA=Math.max(tt(n),rA?rA+.2:0),cv=cover(n%4,fl.id,fl.x);go(cv,B[0],B[1],2.2);let cut=fl.x<0?'SS':'B2';if(cut===cv||cut===fl.id)cut=cut==='SS'?'B2':'SS';if(d>48&&cut!==cv&&cut!==fl.id){const c=[B[0]+(fl.x-B[0])*.4,B[1]+(fl.z-B[1])*.4],t0=Math.max(tF,tA-d/30-1),tc=t0+(tA-t0-.25)*.6;go(cut,c[0],c[1],Math.max(1,tF-.2));pl.throws.push({a:P0,b:c,t0,t1:tc,d:d*.6},{a:c,b:B,t0:tc+.25,t1:tA,d:d*.4});}else pl.throws.push({a:P0,b:B,t0:Math.max(tF,tA-Math.max(.35,d/30)),t1:tA,d});ev(tA,()=>SFX.pop());}
+        }else{const tbs=inf?1:nb+1>3?0:nb+1,at=n=>{const k=n||4;let a=0;for(const m of pl.moves)if(m.from<k&&m.to>=k)a=Math.max(a,m.t0+(k-m.from)*27.43/m.spd);return a;};let n=tbs,rA=at(n);if(rA&&tt(n)<rA+(IFH?-.6:.2)){n=nb;rA=at(n);}const B=BASES[n%4],d=Math.hypot(fl.x-B[0],fl.z-B[1]),tA=Math.max(tt(n),rA?rA+.2:0),cv=cover(n%4,fl.id,fl.x);go(cv,B[0],B[1],2.2);let cut=fl.x<0?'SS':'B2';if(cut===cv||cut===fl.id)cut=cut==='SS'?'B2':'SS';if(d>48&&cut!==cv&&cut!==fl.id){const c=[B[0]+(fl.x-B[0])*.4,B[1]+(fl.z-B[1])*.4],t0=Math.max(tF,tA-d/30-1),tc=t0+(tA-t0-.25)*.6;go(cut,c[0],c[1],Math.max(1,tF-.2));pl.throws.push({a:P0,b:c,t0,t1:tc,d:d*.6},{a:c,b:B,t0:tc+.25,t1:tA,d:d*.4});}else pl.throws.push({a:P0,b:B,t0:Math.max(tF,tA-Math.max(.35,d/30)),t1:tA,d});ev(tA,()=>SFX.pop());}
         ev(Math.min(fl.t,L.t+.4),()=>{toast(['안타!','2루타!','3루타!'][nb-1],'h');SFX.hit();SFX.cheer(1.6,.2);hype=1.5;});
       }
     }
@@ -4498,7 +4508,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1215-2323',VER='v4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1216-0039',VER='v4.1',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
