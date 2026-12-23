@@ -786,7 +786,10 @@ const ADS=[['#d8263c','#ffffff','🍗','바삭 치킨'],['#f4f4f4','#16306a','�
   ['#7a4fd8','#ffffff','📚','꿈나무 서점'],['#eaf7d0','#1f6b2c','🥦','필요할 땐 브로콜리'],['#f4f4f4','#c0392b','🍕','한판 피자'],['#1d1d24','#ffd23f','👟','번개 운동화'],['#12a89a','#ffffff','🎸','전국! 인디자랑'],['#5cc6f5','#0b2a4a','🦷','반짝 치과'],
   ['#ffd9a0','#6a2a00','🍩','달콤 도넛'],['#c0392b','#ffffff','🍔','든든 버거'],['#2f9e5a','#ffffff','🧸','곰돌이 장난감'],['#ffffff','#1a4fb5','⚾','HOMERUN STADIUM'],['#fff2a8','#8a4b00','yuja','봄날 유자차']];
 const LEDS=[['#ffd23f','🍗','바삭 치킨'],['#6fd3ff','🥛','튼튼 우유'],['#b6f27a','🥦','필요할 땐 브로콜리'],['#ff9d4d','🍜','홈런 라면'],['#ffffff','✈️','구름 항공'],['#9be28a','🥤','톡톡 사이다'],['#ff9fc0','🍦','무지개 아이스크림'],['#ffd23f','🏦','별빛 은행'],['#c7a6ff','📚','꿈나무 서점'],['#7fe8dc','🎸','전국! 인디자랑'],['#ffe680','yuja','봄날 유자차']];
-const WALLN=13,BACKN=12,ADK=4,WDIST=['93','106','112','106','93'];
+/* 담장 거리 표시. 사용자 요청 2026-12-23: "실제 야구장은 이거보다 커서요. 좌우 100 가운데 120 중간 112" → 글자만 바꾼다(구장 크기·타구는 그대로).
+   홈런 비거리 표시도 같은 비율(FDK)로 키워서, 120 담장을 넘긴 공이 115m로 나오는 일이 없게 한다. 주소에 ?fds=0 이면 예전 숫자(93·106·112) */
+const FDS=!/[?&]fds=0/.test(location.search),FDK=FDS?1.075:1;
+const WALLN=13,BACKN=12,ADK=4,WDIST=FDS?['100','112','120','112','100']:['93','106','112','106','93'];
 T.wall=ctex(4096,512,(x,w,h)=>{const pw=w/WALLN,rh=h/ADK;x.textAlign='center';x.textBaseline='middle';
   for(let r=0;r<ADK;r++){const y0=r*rh;let j=0;
     for(let i=0;i<WALLN;i++){const X=i*pw,cx=X+pw/2,cy=y0+rh/2+2;
@@ -2944,7 +2947,7 @@ function contactFx(x,y,foul,q){q=q||.5;const now=performance.now(),mine=!!(sw&&p
     try{if(navigator.vibrate)navigator.vibrate(q>.8?70:25);}catch(e){}
     if(foul)foulFx={x,y,vx:rnd(5,12)*(Math.random()<.5?-1:1),vy:rnd(7,13),vz:-rnd(6,16),t0:performance.now()};};
   if(mine)setTimeout(fx,SWC);else fx();}
-function hrFx(d){if(!G||G.mode!=='derby'||d>=140||Math.random()<.25)emote('HR');confetti(90);{const v=$('vig');if(v){v.classList.remove('hr');void v.offsetWidth;v.classList.add('hr');}}toast('홈런!!','g',2400,`비거리 ${Math.round(d)}m`);SFX.hr();hype=4;jbTxt=['HOME RUN!',Math.round(d)+' m'];const b=play?ballAt(play):null;fireworks(8,b?b.x*.8:0,45);if(cheerMine()){const n=performance.now();CQ.skip=n+25000;cheerGo(n,1);}}
+function hrFx(d){if(!G||G.mode!=='derby'||d>=140*FDK||Math.random()<.25)emote('HR');confetti(90);{const v=$('vig');if(v){v.classList.remove('hr');void v.offsetWidth;v.classList.add('hr');}}toast('홈런!!','g',2400,`비거리 ${Math.round(d)}m`);SFX.hr();hype=4;jbTxt=['HOME RUN!',Math.round(d)+' m'];const b=play?ballAt(play):null;fireworks(8,b?b.x*.8:0,45);if(cheerMine()){const n=performance.now();CQ.skip=n+25000;cheerGo(n,1);}}
 function setView(v){view=v;fade=1;camSnap=true;if(v==='bat'){play=null;hitFly=null;trail=[];}}
 function runPlay0(pl){return new Promise(res=>{pl.res=res;pl.speed=1.15;pl.sw0=sw&&sw.C?Object.assign({},sw):null;   /* 홈런 다시 보기에서 같은 스윙을 다시 돌린다 */
   pl.t=hitFly?clamp((performance.now()-hitFly.t0)/1000,0,.25):0;hitFly=null;trail=[];
@@ -4087,7 +4090,7 @@ function simulate(ev,laDeg,spDeg){
       else{const sx=Math.sin(a),cz=Math.cos(a),vr=vx*sx+vz*cz;if(vr>0){vx-=1.35*vr*sx;vz-=1.35*vr*cz;}const fr=fenceR(a)-.4;x=sx*fr;z=cz*fr;}
     }
     pts.push({x,y,z,t});
-    if(over&&y<=2.5){dist=r+y;break;}
+    if(over&&y<=2.5){dist=(r+y)*FDK;break;}
   }
   if(!land){land={x,z,t};landI=pts.length-1;}
   return{pts,land,landI,hr,maxH,dist,T:t,tOver};
@@ -4625,7 +4628,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1223-0024',VER='v3.2.3',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1223-1300',VER='v3.2.3',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
