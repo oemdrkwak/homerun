@@ -2594,6 +2594,7 @@ function tagMod(q,w){q.hp=[q.hp[0],q.hp[1]-.15*w,q.hp[2]+.04*w];q.tl=(q.tl||0)+.
    공을 잡은 수비수가 베이스 가까이 있으면 던지지 않고 공을 든 채 뛰어가 밟는다. 송구 목록에 car(뛰는 수비수 id)가 붙은 항목으로 넣는다 — 공이 그 시간에 a→b로 '옮겨진다'는 점은 송구와 같아서 판정 코드는 그대로다.
    CAR_V: 뛰는 빠르기(m/초) · CAR_NEAR: 누구든 이만큼 가까우면 · CAR_KEEP: 그 베이스를 맡은 수비수(1루수→1루, 3루수→3루, 포수→홈)는 여기까지 */
 const CARRY=!/[?&]carry=0/.test(location.search),CAR_V=7.2,CAR_NEAR=4.5,CAR_KEEP=10;
+const F3ON=!/[?&]f3=0/.test(location.search),F3C=6,F3M=2;   /* 3루 포스 아웃(build.js의 planPlay 손질): F3C = 3루수가 직접 밟으러 가는 거리, F3M = 유격수가 3루를 고르는 여유(2루보다 이만큼 넘게 가까울 때) */
 const carKeep=n=>n%4===1?'B1':n%4===3?'B3':n%4===0?'C':'';
 function carOf(pl,id,t){if(!pl.throws)return null;let r=null;for(const h of pl.throws)if(h.car===id&&t>=h.t0)r=h;return r;}
 /* 베이스를 비워 주기: 그 베이스로 오던 다른 수비수는 몇 걸음 앞에서 멈춘다 */
@@ -4282,7 +4283,16 @@ function planPlay(g,tr,bunt){
       const r1=st.b[0],r2=st.b[1],r3=st.b[2];
       if(nb===0){
         const t2=tt(2);
-        if(r1&&st.outs<2&&IFS.includes(fl.id)&&t2<3.5&&!bunt){
+        const d3=Math.hypot(fl.x-BASES[3][0],fl.z-BASES[3][1]),c3=fl.id==='B3'&&d3>=1.5&&d3<=F3C,t3=c3?fl.t+.15+d3/CAR_V:tt(3),
+          f3=F3ON&&r1&&r2&&st.outs<2&&!bunt&&t3<3.5&&(c3||(fl.id==='SS'&&d3<Math.hypot(fl.x,fl.z-38.8)-F3M)||(fl.id==='P'&&fl.x<-1.5));
+        if(f3){go(cover(1,fl.id),BASES[1][0],BASES[1][1],2);
+          if(c3)pl.throws.push({a:P0,b:BASES[3],t0:fl.t+.15,t1:t3,d:d3,car:'B3'});else{go('B3',BASES[3][0],BASES[3][1],Math.min(2,t3));thr(P0,BASES[3],tF);}
+          const t1=thr(BASES[3],BASES[1],t3+.4),dp=t1<tb(1);
+          pl.type=dp?'DP':'FC';pl.outsAdd=dp?2:1;pl.f3=1;mv(r2,2,3,.4,true,t3);mv(batter,0,1,.5,dp,t1);
+          if(st.outs+pl.outsAdd<3){if(r3)mv(r3,3,4,.4);mv(r1,1,2,.4);}else for(const [r,b] of [[r3,3],[r1,1]])if(r){mv(r,b,b+1,.4);pl.moves[pl.moves.length-1].cos=1;}
+          ev(t3,()=>{if(!c3)SFX.pop();toast('3루 아웃!','o',800);SFX.out();});
+          ev(t1,()=>{SFX.pop();if(dp){toast('병살!','o');SFX.out();}else toast('1루 세이프','b');});
+        }else if(r1&&st.outs<2&&IFS.includes(fl.id)&&t2<3.5&&!bunt){
           go(cover(2,fl.id,fl.x),0,38.8,Math.min(2,t2));go(cover(1,fl.id),BASES[1][0],BASES[1][1],2);
           thr(P0,BASES[2],tF);const t1=thr(BASES[2],BASES[1],t2+.4),dp=t1<tb(1);
           pl.type=dp?'DP':'FC';pl.outsAdd=dp?2:1;mv(r1,1,2,.4,true,t2);mv(batter,0,1,.5,dp,t1);
@@ -4771,7 +4781,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1228-2133',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1228-2156',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
