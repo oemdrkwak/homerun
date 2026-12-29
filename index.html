@@ -2676,6 +2676,17 @@ function fldRdy(r,now,rel){const q=mixP(P_READY,P_STAND,rel*.85),s1=Math.sin(now
   q.hp=[q.hp[0]+s1*.022*a,q.hp[1]-Math.abs(s1)*.012*a,q.hp[2]];q.ty=(q.ty||0)+s2*.06;q.tr=(q.tr||0)+s1*.022;q.hl=[q.hl[0],q.hl[1]+s2*.014,q.hl[2]];q.hr=[q.hr[0],q.hr[1]-s2*.014,q.hr[2]];return q;}
 /* 플레이의 승부가 모두 끝난 때(마지막 송구 도착·주자 도착·아웃). 홈런·다시 보기는 해당 없음 */
 function plDn(pl){if(!pl||pl.gr||pl.rp||pl.type==='HR'||!pl.moves)return 1e9;let e=pl.tField||0;if(pl.throws)for(const h of pl.throws)e=Math.max(e,h.t1);for(const m of pl.moves)if(!m.out)e=Math.max(e,m.t1||0);   /* 아웃된 주자가 화면에서 걸어 나갈 때(tHide)까지 기다리지 않는다: 아웃 순간은 송구 도착·포구 시각에 이미 들어 있다 */if(pl.err)e=Math.max(e,pl.err.tP||0,(pl.err.t||0)+.5);return e;}
+/* ── 움직임 손질 5 (2026-12-29, 주소에 ?mv5=0 이면 끈다). 재는 도구 t_prof.js ──
+   ① 자세가 크게 바뀔 때(jump) 전에는 '바뀌기 직전 자리'에서 0.22초에 걸쳐 새 자세로 풀어 주기만 했다 → 자리는 이어지지만 빠르기가 끊겨서,
+      빠르게 움직이던 손·몸통이 그 프레임에 딱 멈췄다가 다시 움직였다(뜬공을 잡는 순간 손 13 → 0 → 16m/초). 이제는 바뀌기 직전의 빠르기를
+      조금 이어 갔다가 가라앉힌다(v·t·e^(−18t): 손은 초속 6m까지 = 최대 12cm쯤 더 나갔다 돌아온다, 몸통은 초속 3rad까지). 발·엉덩이는 건드리지 않는다(발이 미끄러지지 않게).
+   ② 수비수가 서 있다가 뛰기 시작할 때·다 와서 설 때: 뛰는 자세와 섞는 '선 자세'가 실제로 서 있을 때의 자세(fldRdy — 편히 선 정도가 반영됨)와 달라서
+      출발·도착하는 그 프레임에 손이 13~18cm 툭 옮겨졌다 → 같은 자세와 섞고, 멈춘 뒤에도 남은 빠르기만큼 달리기 자세를 잠깐 섞어 가라앉힌다 */
+const MV5=!/[?&]mv5=0/.test(location.search),IVV={hl:6,hr:6,tl:3,ty:3,tr:3},IVW=18;
+function ivV(io,q,dt){const v={};for(const k in io.vo){const a=io.vo[k],c=q[k],c0=io.q0[k],lim=IVV[k];if(c==null)continue;
+    if(typeof a==='number'){let d=0;if(dt>0){d=c-c0;if(k==='ty')d=((d+9.4248)%6.2832)-3.1416;d/=dt;}v[k]=clamp(a-d,-lim,lim);}
+    else{const x=a[0]-(dt>0?(c[0]-c0[0])/dt:0),y=a[1]-(dt>0?(c[1]-c0[1])/dt:0),z=a[2]-(dt>0?((c[2]||0)-(c0[2]||0))/dt:0),L=Math.hypot(x,y,z),m=L>lim?lim/L:1;v[k]=[x*m,y*m,z*m];}}
+  return v;}
 function poseI(r,p,look){const dt=Math.max(.008,ADT),P=r.root.position,q=mixP(p,p,0);
   if(look){const L=toLocal(r,look[0],look[1],look[2]),dh=Math.hypot(L[0],L[2]);let yw=Math.atan2(-L[0],L[2])-(q.hy||0)-(q.ty||0);yw=((yw+9.4248)%6.2832)-3.1416;
     const ok=Math.abs(yw)<1.9&&dh>.6,ty=ok?clamp(yw,-1.15,1.15):0,tp=ok?clamp(-Math.atan2(L[1]-1.25,dh)-(q.tl||0)*.8,-.85,.4):q.hd[1],k=1-Math.exp(-dt*9);
@@ -2684,10 +2695,15 @@ function poseI(r,p,look){const dt=Math.max(.008,ADT),P=r.root.position,q=mixP(p,
   if(far){r.io=null;}
   else{let jump=false;const A=r.pl;for(const k in IV3){const a=q[k],b=A[k];if(a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>IV3[k]*dt){jump=true;break;}}
     if(!jump)for(const k in IVA){if(Math.abs((q[k]||0)-(A[k]||0))>IVA[k]*dt){jump=true;break;}}
-    if(jump){const O=r.out||A,off={};for(const k in q){const a=q[k],b=O[k];if(b===undefined||b===null)continue;if(typeof a==='number'){let d=b-a;if(k==='hy'||k==='ty'){d=((d+9.4248)%6.2832)-3.1416;}off[k]=d;}else if(Array.isArray(a)&&Array.isArray(b))off[k]=[b[0]-a[0],b[1]-a[1],(b[2]||0)-(a[2]||0)];}r.io={off,t:0};}}
+    if(jump){const O=r.out||A,off={};for(const k in q){const a=q[k],b=O[k];if(b===undefined||b===null)continue;if(typeof a==='number'){let d=b-a;if(k==='hy'||k==='ty'){d=((d+9.4248)%6.2832)-3.1416;}off[k]=d;}else if(Array.isArray(a)&&Array.isArray(b))off[k]=[b[0]-a[0],b[1]-a[1],(b[2]||0)-(a[2]||0)];}r.io={off,t:0};
+      if(MV5&&r.out&&r.o1&&r.odt>0){const vo={},q0={};for(const k in IVV){const a=r.out[k],b=r.o1[k],c=q[k];if(a==null||b==null||c==null)continue;
+          if(typeof a==='number'){let d=a-b;if(k==='ty')d=((d+9.4248)%6.2832)-3.1416;vo[k]=d/r.odt;q0[k]=c;}else{vo[k]=[(a[0]-b[0])/r.odt,(a[1]-b[1])/r.odt,((a[2]||0)-(b[2]||0))/r.odt];q0[k]=c.slice();}}
+        r.io.vo=vo;r.io.q0=q0;r.io.n=0;r.io.v=ivV(r.io,q,0);}}}
   r.pl=mixP(q,q,0);
-  if(r.io){r.io.t+=dt;const w=1-ease(clamp(r.io.t/.22,0,1));if(w<=0)r.io=null;else{const off=r.io.off;for(const k in off){const d=off[k],a=q[k];if(a==null)continue;if(typeof d==='number'){if(typeof a==='number')q[k]=a+d*w;}else if(Array.isArray(a)){a[0]+=d[0]*w;a[1]+=d[1]*w;if(a.length>2)a[2]+=d[2]*w;}}}}
-  r.out=q;r.pose(q);}
+  if(r.io){const io=r.io;if(io.vo&&io.n===1)io.v=ivV(io,q,dt);if(io.vo)io.n++;io.t+=dt;const w=1-ease(clamp(io.t/.22,0,1)),bv=io.v&&io.t<.4;if(w<=0&&!bv)r.io=null;else{
+      if(w>0){const off=io.off;for(const k in off){const d=off[k],a=q[k];if(a==null)continue;if(typeof d==='number'){if(typeof a==='number')q[k]=a+d*w;}else if(Array.isArray(a)){a[0]+=d[0]*w;a[1]+=d[1]*w;if(a.length>2)a[2]+=d[2]*w;}}}
+      if(bv){const g=io.t*Math.exp(-IVW*io.t);for(const k in io.v){const d=io.v[k],a=q[k];if(a==null)continue;if(typeof d==='number'){if(typeof a==='number')q[k]=a+d*g;}else if(Array.isArray(a)){a[0]+=d[0]*g;a[1]+=d[1]*g;if(a.length>2)a[2]+=d[2]*g;}}}}}
+  r.o1=far?null:r.out;r.odt=dt;r.out=q;r.pose(q);}
 /* 돌려주는 자세는 늘 새 사본이다(2026-12-15 고침): 전에는 공이 멀면 받은 p를 그대로 돌려줬는데, 서 있는 수비수의 p는 모두가 함께 쓰는 P_READY라서
    호수비 코드가 그 위에 몸 날리는 자세를 덮어쓰면 P_READY 자체가 '날아가는 자세'(고개 젖힘 -1, 몸통 -.26)로 바뀌었다. 그 뒤로는 새로 고칠 때까지
    호수비를 하고 일어선 수비수가 하늘을 쳐다보고, 서 있는 수비수도 몸을 뒤로 젖히고 있었다(사용자 지적: "호수비 슬라이딩 이후에 일어서 하늘을 쳐다보는 것 같은데 어색") */
@@ -2988,7 +3004,8 @@ function updActors(now,dt,b,mode){ADT=dt>0?dt:.016;ANOW=now;if(WIN){winActors(no
       if(TW){const e=TW.e,h=TW.h;place(r,x,z,0,0,sF);r.root.rotation.y=angTo(r.root.rotation.y,Math.atan2(h.b[0]-x,-(h.b[1]-z)),camSnap?1:1-Math.exp(-dt*18));
         p=thrFix(thK(clamp(e,TH0,TH1)),e);const w=e<TH0?ease((e-TH0+THB)/THB):e>TH1?1-ease((e-TH1)/.32):1;if(w<1)p=mixP(p,P_RDH,1-w);
         if(id==='C'&&lowCam)r.root.visible=false;poseI(r,p);if(e<.14)thrNow={r,e,h};continue;}
-      if(mv){r.ph+=dt*runW(r.sv,sF);p=runP(r.ph);const w=clamp(r.sv/3.2,0,1);if(w<1)p=mixP(p,P_RDH,1-w);}else{const fx=b?b.x-x:-x,fz=b?b.z-z:-z,far=Math.hypot(fx,fz)>.8;place(r,x,z,far?fx:0,far?fz:0,sF);p=MV2?fldRdy(r,now,MV3&&id==='C'&&pl.tr&&!pl.pb&&!pl.pk?Math.max(rlx,.8*ease(clamp((t-.3)/.6,0,1))):rlx):P_READY;}   /* 포수: 타구가 나가면 일어서서 공을 본다(전에는 플레이 내내 낮은 자세로 굳어 있었다) */   /* 공이 바로 머리 위·발밑이면 방향을 바꾸지 않는다(제자리에서 핑 도는 것 방지) */
+      const RD5=()=>MV2?fldRdy(r,now,MV3&&id==='C'&&pl.tr&&!pl.pb&&!pl.pk?Math.max(rlx,.8*ease(clamp((t-.3)/.6,0,1))):rlx):P_READY,RH5=()=>{const a=RD5(),R=addH(mixP(a,a,0));R.hx=0;R.hz=0;return R;};
+      if(mv){r.ph+=dt*runW(r.sv,sF);p=runP(r.ph);const w=clamp(r.sv/3.2,0,1);if(w<1)p=mixP(p,MV5?RH5():P_RDH,1-w);}else{const fx=b?b.x-x:-x,fz=b?b.z-z:-z,far=Math.hypot(fx,fz)>.8;place(r,x,z,far?fx:0,far?fz:0,sF);p=RD5();if(MV5&&id!=='C'&&r.ph!=null){const w=clamp(r.sv/3.2,0,1);if(w>.04){r.ph+=dt*runW(r.sv,sF);p=mixP(runP(r.ph),RH5(),1-w);}}}   /* 포수: 타구가 나가면 일어서서 공을 본다(전에는 플레이 내내 낮은 자세로 굳어 있었다) */   /* 공이 바로 머리 위·발밑이면 방향을 바꾸지 않는다(제자리에서 핑 도는 것 방지) */
       if(id==='C'&&lowCam)r.root.visible=false;
       /* 뜬공: 공이 떨어질 자리에서 글러브를 머리 위로 들고 기다린다(kc). 공은 땅(발밑)이 아니라 그 글러브로 떨어지게 길을 조금씩 들어 올린다(bFix).
          전에는 공이 수비수 발밑까지 내려왔다가 마지막 순간 글러브로 튀어 올라가서 떨어뜨린 것처럼 보였다.
@@ -4961,7 +4978,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1229-1245',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1229-1358',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
