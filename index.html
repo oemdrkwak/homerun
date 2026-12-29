@@ -4998,7 +4998,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1229-1513',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1229-1532',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
@@ -5307,8 +5307,10 @@ const CSYS=(()=>{
      사용자 2026-12-28: "카드 사진을 좀 더 업그레드할 수 없나요?" → 작은 얼굴 그림 대신, 그 해 소속팀 색 유니폼을 입은 3D 선수를 찍어 넣는다(타자 = 타격 준비 자세, 투수 = 세트 자세. 왼손이면 좌우 반대).
      팀 고르기 미리보기(pvShot)와 같은 방법: 경기 모형(타자 batter · 투수 fld.P)을 잠깐 빌려 전용 층만 보는 카메라로 투명 바탕에 한 장 찍고 원래대로 돌려놓는다.
      한 장씩 차례로 찍어 CS.c에 모아 두고(카드마다 한 번), 찍기 전이나 찍지 못하면 전의 얼굴 그림이 보인다. 주소에 ?cpic=0 이면 얼굴 그림만 쓴다 */
+  /* 카드 그림 둘레 흰 테두리 굵기. 사용자 2026-12-29: 있는 것과 없는 것을 비교해 보고 "선수카드도 테두리 없애주세요." → 2.6 → 0(옅은 그림자만 남김). 주소에 ?cdol=0 이면 전처럼 */
+  const CDOL=/[?&]cdol=0/.test(location.search)?2.6:0;
   const CS={on:!/[?&]cpic=0/.test(location.search),W:224,H:280,c:{},q:[],busy:0,rt:null,
-    b:Object.assign({az:.7,el:.1,d:6.3,cx:.26,cy:1.2,hd:-.36,fov:14.5,ex:'focus',sw:170,ol:2.6},/[?&]cpose=0/.test(location.search)?{}:{az:1,d:6.9,cx:.1,sw:0}),p:Object.assign({az:-.9,el:.1,d:6,cx:.06,cy:1.15,hd:-.34,fov:14.5,ex:'focus',pk:.46,ol:2.6},/[?&]cpose=0/.test(location.search)?{}:/[?&]cpose=1/.test(location.search)?{pk:.37,d:7,cx:.3}:{az:-.4,d:6.9,cx:0,hd:-.47,pose:()=>PZ({hp:[.015,.6,0],tl:.03,ty:.28,tr:.03,hd:[-.24,.02],fl:[-.15,.045,.04],fr:[.14,.045,-.03],hl:[-.28,.66,.11],hr:[.37,.93,.14],fs:[0,1],bh:1})})};   /* 카메라: 방향 az · 높이 el · 거리 d · 보는 점 cy(cx) — t_pic2.js로 여러 값을 찍어 보고 고름 */
+    b:Object.assign({az:.7,el:.1,d:6.3,cx:.26,cy:1.2,hd:-.36,fov:14.5,ex:'focus',sw:170,ol:CDOL},/[?&]cpose=0/.test(location.search)?{}:{az:1,d:6.9,cx:.1,sw:0}),p:Object.assign({az:-.9,el:.1,d:6,cx:.06,cy:1.15,hd:-.34,fov:14.5,ex:'focus',pk:.46,ol:CDOL},/[?&]cpose=0/.test(location.search)?{}:/[?&]cpose=1/.test(location.search)?{pk:.37,d:7,cx:.3}:{az:-.4,d:6.9,cx:0,hd:-.47,pose:()=>PZ({hp:[.015,.6,0],tl:.03,ty:.28,tr:.03,hd:[-.24,.02],fl:[-.15,.045,.04],fr:[.14,.045,-.03],hl:[-.28,.66,.11],hr:[.37,.93,.14],fs:[0,1],bh:1})})};   /* 카메라: 방향 az · 높이 el · 거리 d · 보는 점 cy(cx) — t_pic2.js로 여러 값을 찍어 보고 고름 */
   /* 자세(사용자 2026-12-28: "좀 더 정교하고 덜 어색하게"): 서 있는 준비 자세 대신 움직이는 순간 — 타자는 공을 맞힌 직후(스윙 시작 뒤 sw ms), 투수는 팔을 뒤로 당긴 순간(투구 pk초, 옆·아래로 던지는 투수는 그 팔 높이로).
      3배 크기로 찍어 줄이고(가장자리가 매끈), 흰 테두리와 옅은 그림자를 둘러 바탕에서 떠 보이게 한다. 발밑 그림자 원은 찍지 않는다 */
   /* 타자 자세 다시(사용자 2026-12-28: "타자가 배트를 쥐고 있는게 어색해. 스윙을 휘두른 것인지 아님 투구를 기다리면서 배트를 잡고 있는지 모르겠어"):
@@ -5354,7 +5356,7 @@ const CSYS=(()=>{
     for(let y=0;y<h;y++){const o=(h-1-y)*w*4;D.set(B.subarray(o,o+w*4),y*w*4);}
     x.putImageData(im,0,0);const X=cv.getContext('2d'),W=cv.width,H=cv.height,mk=n=>{const k=CS[n]||(CS[n]=document.createElement('canvas'));k.width=W;k.height=H;return k;};
     X.clearRect(0,0,W,H);X.imageSmoothingEnabled=true;X.imageSmoothingQuality='high';
-    if(K.ol>0){const si=mk('si'),ol=mk('olc'),sx=si.getContext('2d'),ox=ol.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(CS.tmp,0,0,W,H);sx.globalCompositeOperation='source-in';sx.fillStyle='#fff';sx.fillRect(0,0,W,H);
+    if(!(K.ol>0)){X.save();X.shadowColor='rgba(10,8,40,.42)';X.shadowBlur=7;X.shadowOffsetY=3;X.drawImage(CS.tmp,0,0,W,H);X.restore();}else{const si=mk('si'),ol=mk('olc'),sx=si.getContext('2d'),ox=ol.getContext('2d');sx.imageSmoothingQuality='high';sx.drawImage(CS.tmp,0,0,W,H);sx.globalCompositeOperation='source-in';sx.fillStyle='#fff';sx.fillRect(0,0,W,H);
       for(let i=0;i<16;i++){const q=i/16*6.2832;ox.drawImage(si,Math.cos(q)*K.ol,Math.sin(q)*K.ol);}
       X.save();X.shadowColor='rgba(10,8,40,.42)';X.shadowBlur=7;X.shadowOffsetY=3;X.drawImage(ol,0,0);X.restore();}
     X.drawImage(CS.tmp,0,0,W,H);return true;}
