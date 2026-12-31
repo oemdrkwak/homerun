@@ -613,7 +613,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="help"><b>🧤 투구</b><br><span id="hlPit"></span></div>
   <div class="help"><b>⭐ 난이도</b><br><b>쉬움</b>: 방망이가 공을 자동으로 따라가요. 타이밍만 맞추면 OK!<br><b>보통</b>: 노란 링이 알려주는 곳으로 방망이를 옮겨서 쳐요.<br><b>어려움</b>: 링 없음, 공이 빨라요. 진짜 실력 승부!</div>
   <div class="help"><b>🎯 작전</b><br><b>번트</b>: 켜 두면 방망이를 대기만 해요. 주자를 한 베이스 보낼 때 좋아요. (2스트라이크 뒤 번트 파울은 삼진!)<br><b>도루</b>: 켜 두면 다음 공에 주자가 뛰어요. 2루는 쉽고 3루는 어려워요.<br><b>대타</b>: 타석 첫 공 전에 벤치 선수로 바꿔요.<br><b>견제</b>: 수비 때 1루·2루 주자를 묶어 도루를 막아요.<br><b>투수 교체</b>: 체력 막대가 빨개지면 새 투수를 올려요.</div>
-  <div class="help" id="hlCard"><b>🃏 선수 카드</b><br><b>포인트 모으기</b>: 경기를 끝까지 하면 포인트(P)를 받아요. 이기면 3이닝 10P · 6이닝 20P · 9이닝 30P! 비기거나 져도 조금 받아요. 보통·어려움은 더 많이 받고, 홈런·완봉승·끝내기 승리는 보너스가 붙어요.<br><span id="hlMis"><b>오늘의 미션</b>: 날마다 미션이 3개 나와요(🃏 선수 카드 화면 맨 위). 깨면 포인트와 <b>🎁 특별 상자</b>를 받아요. 삼진 미션은 직접 던지는 <b>공격 + 수비</b> 경기에서 세요.<br><b>특별 상자</b>: 열면 15분 동안 경기 포인트가 2배! 시간이 끝나기 전에 시작한 경기는 끝까지 2배예요. 상자는 모아 두었다가 열어도 돼요.<br></span><b>카드 사기</b>: 처음 화면의 <b>🃏 선수 카드</b>(시즌 모드는 '선수 카드' 탭)에서 은퇴한 옛 스타 선수의 카드를 사요. 일반 50P · 레어 110P · 스페셜 220P · 레전드 400P.<br><b>팀에 넣기</b>: 산 카드를 타순이나 투수 자리에 넣으면, 어느 팀을 골라도 그 자리에서 뛰어요.<br><b>알아 두기</b>: 친구와 대전·홈런 더비에서는 포인트가 없고 카드 선수도 나오지 않아요.</div>
+  <div class="help" id="hlCard"><b>🃏 선수 카드</b><br><b>포인트 모으기</b>: 경기를 끝까지 하면 포인트(P)를 받아요. 이기면 3이닝 10P · 6이닝 20P · 9이닝 30P! 비기거나 져도 조금 받아요. 보통·어려움은 더 많이 받고, 홈런·완봉승·끝내기 승리는 보너스가 붙어요.<br><span id="hlMis"><b>오늘의 미션</b>: 날마다 미션이 3개 나와요(🃏 선수 카드 화면 맨 위). 깨면 포인트와 <b>🎁 특별 상자</b>를 받아요. 삼진 미션은 직접 던지는 <b>공격 + 수비</b> 경기에서 세요.<br><b>특별 상자</b>: 열면 10분 동안 경기 포인트가 2배! 시간이 끝나기 전에 시작한 경기는 끝까지 2배예요. 상자는 모아 두었다가 열어도 돼요.<br></span><b>카드 사기</b>: 처음 화면의 <b>🃏 선수 카드</b>(시즌 모드는 '선수 카드' 탭)에서 은퇴한 옛 스타 선수의 카드를 사요. 일반 50P · 레어 110P · 스페셜 220P · 레전드 400P.<br><b>팀에 넣기</b>: 산 카드를 타순이나 투수 자리에 넣으면, 어느 팀을 골라도 그 자리에서 뛰어요.<br><b>알아 두기</b>: 친구와 대전·홈런 더비에서는 포인트가 없고 카드 선수도 나오지 않아요.</div>
   <button class="btn" id="btHelpOk">알겠어!</button>
 </div>
 
@@ -5057,7 +5057,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1231-1613',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1231-1724',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
@@ -5268,13 +5268,13 @@ const CSYS=(()=>{
   W.pt=Math.max(0,Math.min(999999,W.pt|0));W.own=W.own.filter((id,i,a)=>CD(id)&&a.indexOf(id)===i);if(!W.slot||typeof W.slot!=='object')W.slot={};
   for(const k in W.slot){const c=CD(W.slot[k]);if(!/^[bp]\d$/.test(k)||!c||c.k!==k[0]||W.own.indexOf(c.id)<0)delete W.slot[k];}
   const save=()=>store.set('cards',W),slotOf=id=>{for(const k in W.slot)if(W.slot[k]===id)return k;return null;};
-  /* ---------- 오늘의 미션 · 특별 상자 ---------- (요청 2026-12-31: 포인트를 더 쉽게 모으게 — 날마다 미션, 깨면 포인트와 특별 상자, 상자를 열면 한동안 경기 포인트 2배. 시간은 사용자: "15분으로")
+  /* ---------- 오늘의 미션 · 특별 상자 ---------- (요청 2026-12-31: 포인트를 더 쉽게 모으게 — 날마다 미션, 깨면 포인트와 특별 상자, 상자를 열면 한동안 경기 포인트 2배. 시간은 사용자: "15분으로" → 같은 날 "특별 상자 시간 10분으로 하자" → 10분)
      · 미션은 하루 3개(쉬움 10P · 보통 15P · 어려움 20P), 날짜로 정해져 어느 기기나 같다. 경기를 끝까지 하면 그 경기의 기록이 더해진다(경기 시작 · 시즌 모드. 친구 대전 · 홈런 더비는 포인트가 없으니 빠진다).
        삼진은 직접 던진 경기('공격 + 수비')에서만 센다(= G.kx. '공격만'은 상대 공격을 자동으로 넘겨 삼진이 없다) → '공격만' 설정이면 삼진 미션 줄에 그 안내가 붙는다.
      · 미션 하나를 깨면 포인트 + 특별 상자 1개. 상자는 '선수 카드' 화면에서 직접 연다(모아 둘 수 있다, 9개까지). 열면 그때부터 BXMIN분, 이미 켜져 있으면 그만큼 더해진다.
      · 2배 = 그 경기에서 받는 포인트 전부(결과 + 보너스). 시간이 끝나기 전에 '시작한' 경기는 도중에 시간이 다 돼도 2배(g._bx) — 3이닝 한 판이 5~10분이라 경기 중에 끊기면 억울하다.
      · 상자는 미션으로만 받는다(처음엔 첫 선물로 1개를 그냥 줬다 → 사용자 2026-12-31: "미션으로만 받게 하는게 나을 듯" → 뺌. 그 사이에 이미 받은 것은 그대로 둔다. W.gift는 그때의 흔적). 저장: W.ms={d 날짜,m:[{k 종류,n 목표,p 포인트,v 지금,ok}]} · W.bx 상자 수 · W.bt 2배가 끝나는 시각 · W.gift. 주소에 ?miss=0 이면 전부 끈다 */
-  const MISS_ON=!/[?&]miss=0/.test(location.search),BXMIN=15,BXMS=BXMIN*60000,BXMAX=9;
+  const MISS_ON=!/[?&]miss=0/.test(location.search),BXMIN=10,BXMS=BXMIN*60000,BXMAX=9;
   const MK={g:n=>'경기 '+n+'판 마치기',w:n=>n+'번 이기기',h:n=>'안타 '+n+'개 치기',hr:n=>'홈런 '+n+'개 치기',r:n=>n+'점 내기',k:n=>'삼진 '+n+'개 잡기'};
   const MPOOL=[[['g',1],['h',3],['r',2],['k',2]],[['w',1],['h',5],['hr',1],['r',4],['k',4]],[['w',2],['hr',2],['h',8],['r',8],['k',6],['g',3]]],MPT=[10,15,20];   /* 목표는 3이닝 경기 기준: 쉬움 = 한 판, 보통 = 한두 판, 어려움 = 서너 판 */
   const dayKey=()=>{const d=new Date(Date.now());return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
@@ -5307,7 +5307,7 @@ const CSYS=(()=>{
       const M=mToday(),dn=M.filter(x=>x.ok).length,s=bxOn()?'⚡2배 '+mmss(bxLeft()):W.bx>0?'🎁 상자 '+W.bx+'개':dn<M.length?'🎯 미션 '+dn+'/'+M.length:'';
       if(e._s!==s){e._s=s;e.textContent=s;}e.classList.toggle('sh',!!s);e.classList.toggle('on',bxOn());}catch(_){}}
   function tick(){bdg();try{document.querySelectorAll('.bxT').forEach(e=>{const l=bxLeft();if(l>0){const s=mmss(l);if(e.textContent!==s)e.textContent=s;}else{const p=e.closest('.bxB');if(p){p.classList.remove('on','pop');const q=e.closest('p');if(q)q.remove();const sm=p.querySelector('button small');if(sm)sm.textContent=BXMIN+'분 동안 경기 포인트 2배';else if(!p.querySelector('button')){const o=document.createElement('p');o.className='no';o.textContent='특별 상자가 없어요 · 미션을 깨면 받아요';p.appendChild(o);}}}});}catch(_){}}
-  if(MISS_ON){setInterval(tick,1000);setTimeout(tick,0);}else try{const e=$('hlMis');if(e)e.style.display='none';}catch(_){}   /* 도움말(head.html #hlMis)의 '15분'은 BXMIN과 같이 고칠 것 */
+  if(MISS_ON){setInterval(tick,1000);setTimeout(tick,0);}else try{const e=$('hlMis');if(e)e.style.display='none';}catch(_){}   /* 도움말(head.html #hlMis)의 '10분'은 BXMIN과 같이 고칠 것 */
   /* 포인트(사용자 2026-12-28: "9이닝 경기 승리 15점 정도 … 져도 점수를 주고, 홈런, 완봉승 같은 것도 작게 점수를")
      승리 = 3이닝 10 · 6이닝 20 · 9이닝 30(사용자: "3이닝 10P, 6이닝 20P, 9이닝 30P로 2배씩"), 무승부는 그 65%(7·13·20), 패배는 45%(5·9·14). 보통 1.1배 · 어려움 1.3배, 가을야구 1.5배(반올림, 적어도 1P).
      보너스: 우리 팀 홈런 1개에 +1(5개까지) · 완봉승(직접 던진 경기에서 0점으로 막고 승리) 3이닝마다 +1 · 끝내기 승리 +2 */
