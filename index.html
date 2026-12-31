@@ -5057,7 +5057,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='1231-1544',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='1231-1613',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
@@ -5273,7 +5273,7 @@ const CSYS=(()=>{
        삼진은 직접 던진 경기('공격 + 수비')에서만 센다(= G.kx. '공격만'은 상대 공격을 자동으로 넘겨 삼진이 없다) → '공격만' 설정이면 삼진 미션 줄에 그 안내가 붙는다.
      · 미션 하나를 깨면 포인트 + 특별 상자 1개. 상자는 '선수 카드' 화면에서 직접 연다(모아 둘 수 있다, 9개까지). 열면 그때부터 BXMIN분, 이미 켜져 있으면 그만큼 더해진다.
      · 2배 = 그 경기에서 받는 포인트 전부(결과 + 보너스). 시간이 끝나기 전에 '시작한' 경기는 도중에 시간이 다 돼도 2배(g._bx) — 3이닝 한 판이 5~10분이라 경기 중에 끊기면 억울하다.
-     · 처음 한 번은 상자 1개를 그냥 준다. 저장: W.ms={d 날짜,m:[{k 종류,n 목표,p 포인트,v 지금,ok}]} · W.bx 상자 수 · W.bt 2배가 끝나는 시각 · W.gift. 주소에 ?miss=0 이면 전부 끈다 */
+     · 상자는 미션으로만 받는다(처음엔 첫 선물로 1개를 그냥 줬다 → 사용자 2026-12-31: "미션으로만 받게 하는게 나을 듯" → 뺌. 그 사이에 이미 받은 것은 그대로 둔다. W.gift는 그때의 흔적). 저장: W.ms={d 날짜,m:[{k 종류,n 목표,p 포인트,v 지금,ok}]} · W.bx 상자 수 · W.bt 2배가 끝나는 시각 · W.gift. 주소에 ?miss=0 이면 전부 끈다 */
   const MISS_ON=!/[?&]miss=0/.test(location.search),BXMIN=15,BXMS=BXMIN*60000,BXMAX=9;
   const MK={g:n=>'경기 '+n+'판 마치기',w:n=>n+'번 이기기',h:n=>'안타 '+n+'개 치기',hr:n=>'홈런 '+n+'개 치기',r:n=>n+'점 내기',k:n=>'삼진 '+n+'개 잡기'};
   const MPOOL=[[['g',1],['h',3],['r',2],['k',2]],[['w',1],['h',5],['hr',1],['r',4],['k',4]],[['w',2],['hr',2],['h',8],['r',8],['k',6],['g',3]]],MPT=[10,15,20];   /* 목표는 3이닝 경기 기준: 쉬움 = 한 판, 보통 = 한두 판, 어려움 = 서너 판 */
@@ -5285,7 +5285,6 @@ const CSYS=(()=>{
   W.bx=Math.max(0,Math.min(BXMAX,W.bx|0));W.bt=+W.bt||0;if(!(W.bt>=0&&W.bt<=Date.now()+BXMAX*BXMS))W.bt=0;
   if(W.ms&&!(typeof W.ms==='object'&&typeof W.ms.d==='string'&&Array.isArray(W.ms.m)&&W.ms.m.length===3&&W.ms.m.every(x=>x&&typeof x==='object'&&Object.prototype.hasOwnProperty.call(MK,x.k)&&x.n>0&&x.n<100&&x.p>=0&&x.p<=50)))W.ms=null;
   if(W.ms)W.ms.m.forEach(x=>{x.n|=0;x.p|=0;x.v=Math.max(0,Math.min(x.n,x.v|0));x.ok=x.ok?1:0;});
-  if(MISS_ON&&on()&&!W.gift){W.gift=1;W.bx=Math.min(BXMAX,W.bx+1);save();}
   function mToday(){if(!MISS_ON)return[];const d=dayKey();if(!W.ms||W.ms.d!==d){W.ms={d,m:mNew(d)};save();}return W.ms.m;}
   const bxLeft=()=>Math.max(0,(W.bt||0)-Date.now()),bxOn=()=>MISS_ON&&bxLeft()>0;let bxFx=0;
   function bxOpen(){if(!MISS_ON||!(W.bx>0))return false;const n=Date.now();W.bx--;W.bt=Math.min(n+BXMAX*BXMS,Math.max(n,W.bt||0)+BXMS);bxFx=n;save();return true;}
@@ -6059,7 +6058,7 @@ async function chgScene(g){const last=lastHalf(g,0);
    fC = 내 수비수 빠르기, fS = 상대 수비수 빠르기, ev = 내 타구 세기, T = 상대 공이 오는 시간, win = 타이밍 폭, pci = 맞는 범위, as = 조준 도움 */
 const DFTUNE=!/[?&]dfb=0/.test(location.search);
 if(DFTUNE){
-  Object.assign(DIFFS.easy,  {fC:1.06,cEv:1.29,cLo:.7,cLa:13,cLs:18,cK:.13,cMax:47,sH:.04,ev:1.07,fS:.89});
+  Object.assign(DIFFS.easy,  {fC:1.06,cEv:1.29,cLo:.7,cLa:13,cLs:18,cK:.13,cMax:47,sH:.04,ev:1.09,fS:.89});   /* ev: 2026-12-28에 1.09 → 1.07로 낮췄다가, 사용자 2026-12-31 "공격에서 타구 세기 그전이랑 동일하게 해줘 쉬움에서만" → 다시 1.09 */
   Object.assign(DIFFS.normal,{fC:1.03,cEv:1.31,cLo:.7,cLa:15,cLs:17,cK:.16,cMax:47,sH:.08});
   Object.assign(DIFFS.hard,  {        cEv:1.32,cLo:.7,cLa:15,cLs:17,cK:.14,cMax:48,sH:.09,T:.6,win:.13,pci:.225,as:.35,ev:1.06,fS:.88});
 }
