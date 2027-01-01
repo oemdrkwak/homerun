@@ -3379,6 +3379,33 @@ function xbRunners(pl){const L=[];
   for(const m of pl.moves)if(!m.out&&m.to<4)L.push({who:m.who,to:m.to,m,arr:m.t0+(m.to-m.from)*27.43/m.spd});
   pl.st.b.forEach((r,i)=>{if(r&&!pl.moves.some(m=>m.who===r))L.push({who:r,to:i+1,m:null,arr:0});});
   return L.sort((a,b)=>b.to-a.to);}
+/* ---------- 길게 던지는 외야 송구 (2027-01-01, 주소에 ?lthr=0 이면 전처럼) ----------
+   사용자 지적: "펜스 맞춤 깊은 타구를 홈으로 송구하니까 중간에 수비수가 받고, 이상한 공중부양하는 어색한 동작으로 내야로 들어오더니 홈으로 중계 송구해요 … 외야수가 내야로 길게 송구를 할 수 있게 조정해주세요".
+   전에는 48m가 넘는 송구는 모두 중계를 거쳤고(외야에서 홈으로 가는 공은 거의 다), 중계 선수는 자동 수비가 정해 둔 자리(다른 베이스 쪽 중계 자리)에 나가 있다가
+   버튼을 누르면 새 중계 자리까지 20m 넘게 공을 등지고 글러브를 내민 채 뛰어 들어와 마지막 순간에 돌아서 받았다.
+   - LDIR(80m)까지는 중계 없이 한 번에 길게 던진다. LHOP(58m)보다 멀면 끝에서 한 번 튄다(ballAt). 걸리는 시간(거리/30 + 48m 넘으면 1초)은 그대로라 아웃·세이프는 달라지지 않는다.
+   - 그보다 먼 공(담장 근처에서 홈)만 중계한다. 외야수는 50m 넘게 길게 던지고, 중계 선수는 내야 잔디 끝(받는 베이스에서 30m~거리의 45%)에 먼저 가서 공을 보고 기다린다.
+     직접 수비에서는 타구가 깊으면 처음부터 홈 쪽 중계 자리로 나가 있는다(dfStrip). 누른 뒤에 옮길 때는 지금 선 자리에서 가장 가까운 선 위의 점으로, 공보다 먼저 가서 선다. 2루심과 겹치지 않게 비킨다. */
+const LTHR=!/[?&]lthr=0/.test(location.search),LDIR=80,LHOP=58,LHOPU=.8;
+function relOn(d){return d>(LTHR?LDIR:48);}
+function fldAt(pl,id){const f=pl.fld&&pl.fld[id];if(!f)return[FPOS[id][0],FPOS[id][1]];const u=ease(clamp(((pl.t||0)-(f.t0||0))/f.ta,0,1));return[lerp(f.sx,f.tx,u),lerp(f.sz,f.tz,u)];}
+/* 중계 자리: from→B 선 위, 받는 베이스에서 s(m). p = 중계 선수가 지금 선 곳(없으면 거리의 40%) */
+function relSpot(from,B,d,p){if(!LTHR)return{c:[B[0]+(from[0]-B[0])*.4,B[1]+(from[1]-B[1])*.4],fr:.6,far:0};
+  const ux=(from[0]-B[0])/d,uz=(from[1]-B[1])/d,s0=Math.max(30,.3*d),s1=Math.max(s0,Math.min(.45*d,d-50));let s=clamp(p?(p[0]-B[0])*ux+(p[1]-B[1])*uz:.4*d,s0,s1);
+  for(let k=0;k<4;k++){let hit=false;try{for(const U of EXU)if(Math.hypot(B[0]+ux*s-U[0],B[1]+uz*s-U[1])<3.2)hit=true;}catch(e){}if(!hit)break;s+=2.2;}
+  const c=[B[0]+ux*s,B[1]+uz*s];return{c,fr:(d-s)/d,far:p?Math.hypot(p[0]-c[0],p[1]-c[1]):0};}
+function relPick(pl,from,B,d,cv,fid){let best=null;for(const id of(from[0]<0?['SS','B2']:['B2','SS'])){if(id===cv||id===fid)continue;const R=relSpot(from,B,d,LTHR?fldAt(pl,id):null);R.cut=id;if(!best||R.far<best.far-.5)best=R;if(!LTHR)break;}
+  return best||Object.assign(relSpot(from,B,d,null),{cut:''});}
+function relGo(pl,R,t1){if(R.cut)fldGo(pl,R.cut,R.c[0],R.c[1],LTHR?Math.min(R.far/7.5+.15,t1-pl.t-.1):t1-pl.t-.1);}
+/* 자동 수비가 짠 중계(build.js)도 LDIR 안이면 한 번에 가는 긴 송구로 합치고, 중계하러 나가던 선수는 제자리에 둔다 */
+function thrLong(pl){if(!LTHR||!pl||!pl.throws||!pl.throws.length)return pl;
+  for(let i=0;i<pl.throws.length-1;i++){const a=pl.throws[i],b=pl.throws[i+1];if(a.car||b.car||b.a!==a.b||Math.abs(b.t0-a.t1-.25)>.02)continue;
+    const D=Math.hypot(a.a[0]-b.b[0],a.a[1]-b.b[1]);if(D>LDIR)continue;
+    for(const id in pl.fld){const f=pl.fld[id];if(f.tx===a.b[0]&&f.tz===a.b[1]){f.tx=f.sx;f.tz=f.sz;}}
+    const h={a:a.a,b:b.b,t0:a.t0,t1:b.t1,d:D};if(D>LHOP)h.hop=1;pl.throws.splice(i,2,h);}
+  /* 처음부터 한 번에 던지기로 한 먼 송구도 튄다(남은 중계의 두 토막은 빼고) */
+  for(let i=0;i<pl.throws.length;i++){const h=pl.throws[i],p=pl.throws[i-1],n=pl.throws[i+1];if(h.hop||h.car||!(h.d>LHOP)||(n&&n.a===h.b)||(p&&h.a===p.b&&Math.hypot(h.a[0],h.a[1])>3&&BASES.indexOf(h.a)<0))continue;h.hop=1;}
+  return pl;}
 /* tp 시각에 눌렀을 때의 결과 예측. mg = 공 도착 - 주자 도착(초). 0보다 작으면 아웃 */
 function xbPlan(pl,all,tp,rndm){const R=xbRunners(pl);if(!R.length)return null;
   const tag=pl.type==='FO'?pl.tField:0,S=all?R:[R[0]];
@@ -3401,10 +3428,9 @@ function xbGo(all){const pl=play;if(xb&&xb.pl===pl&&xb.used){xbBack();return;}if
   const T=P.tg,out=T.mg<-.03;let fid='';for(const id in pl.fld){const f=pl.fld[id];if(f.tx===pl.hold[0]&&f.tz===pl.hold[1])fid=id;}
   const cv=cover(T.n%4,fid,P.from[0]);fldGo(pl,cv,T.B[0],T.B[1],Math.min(1.6,T.tB-pl.t-.1));
   pl.throws=P.keep.slice();
-  if(T.relay){const c=[T.B[0]+(P.from[0]-T.B[0])*.4,T.B[1]+(P.from[1]-T.B[1])*.4],t1=P.tr0+(T.tB-P.tr0-.25)*.6;let cut=P.from[0]<0?'SS':'B2';if(cut===cv||cut===fid)cut=cut==='SS'?'B2':'SS';
-    if(cut!==cv&&cut!==fid)fldGo(pl,cut,c[0],c[1],t1-pl.t-.1);
-    pl.throws.push({a:P.from,b:c,t0:P.tr0,t1,d:T.d*.6},{a:c,b:T.B,t0:t1+.25,t1:T.tB,d:T.d*.4});}
-  else if(!T.same)pl.throws.push({a:P.from,b:T.B,t0:P.tr0,t1:T.tB,d:T.d});
+  if(T.relay&&relOn(T.d)){const R=relPick(pl,P.from,T.B,T.d,cv,fid),c=R.c,t1=P.tr0+(T.tB-P.tr0-.25)*R.fr;relGo(pl,R,t1);
+    pl.throws.push({a:P.from,b:c,t0:P.tr0,t1,d:T.d*R.fr},{a:c,b:T.B,t0:t1+.25,t1:T.tB,d:T.d*(1-R.fr)});}
+  else if(!T.same){const h={a:P.from,b:T.B,t0:P.tr0,t1:T.tB,d:T.d};if(LTHR&&T.d>LHOP)h.hop=1;pl.throws.push(h);}
   let tO=1e9,ev;
   if(out){tO=T.m.tHide=Math.max(T.tB,T.arr-.12);T.m.out=true;pl.outsAdd++;
     ev={t:tO,f:()=>{toast('아웃!','o',1000,'아깝다! 조금 늦었어요');SFX.out();}};}
@@ -3457,6 +3483,8 @@ function dfStrip(g,pl){if(!dfMan(g)||pl.err||pl.type==='HR'||!pl.hold||!pl.st||!
   pl.fid='';for(const id in pl.fld){const f=pl.fld[id];if(f.tx===pl.hold[0]&&f.tz===pl.hold[1])pl.fid=id;}
   for(const m of pl.moves)if(m.out&&!(pl.type==='FO'&&m.from===0)){m.out=false;m.tHide=null;}
   pl.evts=pl.evts.filter(e=>e.t<=pl.tField+.01);pl.throws=[];
+  if(LTHR&&pl.fid){const dH=Math.hypot(pl.hold[0],pl.hold[1]);if(relOn(dH)){let cut=pl.hold[0]<0?'SS':'B2';if(cut===pl.fid)cut=cut==='SS'?'B2':'SS';const c=relSpot(pl.hold,BASES[0],dH,null).c,f=pl.fld[cut];
+    if(f&&!(pl.gem&&pl.gem.id===cut)){f.sx=FPOS[cut][0];f.sz=FPOS[cut][1];f.tx=c[0];f.tz=c[1];f.t0=0;f.ta=Math.max(1,pl.tField-.2);}}}
   /* 땅볼인데 1루로 안 던졌으면(또는 늦었으면) 타자는 산다 */
   if(pl.type==='GO'||pl.type==='DP'||pl.type==='FC'){const bm=pl.moves.find(m=>m.from===0);if(bm){pl.evts.push({t:bm.t1,keep:1,f:()=>{if(!bm.out&&df&&df.tgt!==1)toast('1루 세이프','b',800);}});pl.evts.sort((a,b)=>a.t-b.t);}}
   plFinal(pl);return pl;}
@@ -3486,9 +3514,9 @@ function plThrow(pl,from,B,t0,tB,n,car){const d=Math.hypot(from[0]-B[0],from[1]-
   if(car){carClear(pl,fid,B);const h={a:from,b:B,t0,t1:tB,d,car:fid};pl.throws.push(h);return h;}
   let cv=cover(n%4,fid,from[0]);for(const g of pl.throws)if(g.car&&g.b[0]===B[0]&&g.b[1]===B[1])cv=g.car;   /* 공을 들고 와서 밟은 수비수가 그 베이스에 서 있으면 그 선수가 받는다 */
   fldGo(pl,cv,B[0],B[1],Math.min(1.6,tB-pl.t-.1));
-  if(d>48){const c=[B[0]+(from[0]-B[0])*.4,B[1]+(from[1]-B[1])*.4],t1=t0+(tB-t0-.25)*.6;let cut=from[0]<0?'SS':'B2';if(cut===cv||cut===fid)cut=cut==='SS'?'B2':'SS';
-    if(cut!==cv&&cut!==fid)fldGo(pl,cut,c[0],c[1],t1-pl.t-.1);pl.throws.push({a:from,b:c,t0,t1,d:d*.6});}
-  const h={a:d>48?pl.throws[pl.throws.length-1].b:from,b:B,t0:d>48?pl.throws[pl.throws.length-1].t1+.25:t0,t1:tB,d:d>48?d*.4:d};pl.throws.push(h);return h;}
+  const rl=relOn(d);let fr=1;
+  if(rl){const R=relPick(pl,from,B,d,cv,fid),t1=t0+(tB-t0-.25)*R.fr;fr=R.fr;relGo(pl,R,t1);pl.throws.push({a:from,b:R.c,t0,t1,d:d*fr});}
+  const h={a:rl?pl.throws[pl.throws.length-1].b:from,b:B,t0:rl?pl.throws[pl.throws.length-1].t1+.25:t0,t1:tB,d:rl?d*(1-fr):d};if(LTHR&&!rl&&d>LHOP)h.hop=1;pl.throws.push(h);return h;}
 /* 아웃·득점·남은 주자를 다시 계산한다 */
 /* 세 번째 아웃 뒤에는 공을 던지지 않는다(주소에 ?o3=0 이면 전처럼). 사용자 지적 2026-12-21: "3아웃이 되었는데 외야에서 공을 잡고 주자를 잡으려고 공을 던지는데 … 공 잡으면서 공수교대가 되면 될 것 같아".
    자동 수비(planPlay)는 2아웃 뜬공을 잡고도 2루로 던졌고, 직접 수비는 세 번째 아웃 뒤에도 베이스 버튼이 살아 있었다.
@@ -4077,7 +4105,13 @@ function errMake(g,pl){const id=gemFid(pl);if(!id||id==='C')return null;const bm
       pl.tEnd=Math.max(pl.tEnd,tC+.7);pl.evts.sort((a,b)=>a.t-b.t);return pl;}}
   for(const id in pl.fld){const f=pl.fld[id];if(id!==fid&&f.tx===h.b[0]&&f.tz===h.b[1]&&f.ta>h.t1-.12)f.ta=Math.max(.5,h.t1-.12);}
   return pl;};}
+{const p2=planPlay;planPlay=function(g,tr,bunt){return thrLong(p2(g,tr,bunt));};}   /* 길게 던지는 외야 송구(LTHR) */
 /* 놓친 공: 글러브에서 튀어 땅에 떨어졌다가 주울 자리(b)까지 굴러간다 */
+/* 길게 던진 공(h.hop): 앞의 80%는 큰 포물선으로 날아와 땅에 한 번 튀고, 나머지는 낮게 튀어 글러브 높이로 들어온다 */
+{const b2=ballAt;ballAt=function(pl){const p=b2(pl);if(!LTHR||!p||!pl.throws||pl.t<pl.tField)return p;
+  for(const h of pl.throws){if(!h.hop||pl.t<h.t0||pl.t>=h.t1)continue;const u=(pl.t-h.t0)/(h.t1-h.t0);
+    if(u<LHOPU){const k=u/LHOPU;p.y=lerp(1.2,.12,k*k)+Math.sin(k*Math.PI)*(1+h.d*LHOPU*.05);}else{const k=(u-LHOPU)/(1-LHOPU);p.y=lerp(.12,1.1,k)+Math.sin(k*Math.PI)*(.3+h.d*(1-LHOPU)*.045);}break;}
+  return p;};}
 {const b0=ballAt;ballAt=function(pl){const E=pl.err;if(!E||pl.t<E.t||pl.t>=E.tP)return b0(pl);
   const u=pl.t-E.t,T=E.tP-E.t,k=1-Math.pow(1-clamp(u/(T*.7),0,1),2),s=E.g||[E.a[0],E.fly?2.4:.6,E.a[1]],y0=Math.max(.3,s[1]),v0=E.fly?0:3.2,
     tg=(v0+Math.sqrt(v0*v0+19.6*y0))/9.8;let y;
@@ -5086,7 +5120,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='0101-1542',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='0101-1634',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
