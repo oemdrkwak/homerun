@@ -329,6 +329,7 @@ html.font4 .logo{font-family:var(--fd);line-height:.98;margin-top:3vh;margin-bot
 #seBody tr.me td,#shBody tr.me td{background:rgba(255,210,63,.22)}#seBody tr.cut td{border-bottom:2px dashed var(--y)}
 #seBody .seTm,#shBody .seTm{color:#a9b8e6;font-size:12px;font-family:var(--ft);margin-left:4px}#seBody .gap{height:8px}#seNext small.up{color:#bfe6ff}
 #seBody .seSub{margin:0 0 8px}#seBody .seSub button{padding:6px 22px 7px}#seBody table.seW td,#seBody table.seW th{padding-left:3px;padding-right:3px}#seBody table.seW .l{padding-left:9px}
+#seBody table.seP td,#seBody table.seP th{padding-left:2px;padding-right:2px}#seBody table.seP .l{padding-left:8px}   /* 투수 기록은 칸이 열 개라 좁은 화면에서 넘치지 않게 칸 사이를 조금 좁힌다 */
 #seBody b.w{color:#7dffa0;font-weight:400}#seBody b.lo{color:#ff9aa8;font-weight:400}#seBody .nx{color:var(--y)}
 .seN{font-size:13px;font-family:var(--ft);color:#a9b8e6;margin:6px 0 0}
 /* 시즌 상점(은퇴 선수 카드). 등급 색: 일반 은색 · 레어 파랑 · 스페셜 보라 · 레전드 금색 */
@@ -5282,7 +5283,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='0102-1743',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='0102-2008',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
@@ -6238,9 +6239,9 @@ const SEA=(()=>{
         rows.forEach(r=>{const p=r.p,av=p[0]?p[1]/p[0]:0;h+=`<tr><td class="l">${esc(r.n)}${mh&&p[2]===mh?' 👑':''}</td><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td>${p[4]}</td><td>${p[5]||0}</td><td>${p[0]?av.toFixed(3).replace(/^0/,'')+(ma&&p[0]>=5&&av===ma?' ⭐':''):'-'}</td></tr>`;});
         h+='</table><p class="seN">👑 홈런 1위 · ⭐ 타율 1위(5타수 이상)</p>';}
       /* 투수 기록 */
-      {const P=T(S.my).pit.map(b=>b[0]).concat(ownN('p')).filter((n,i,a)=>S.pp[n]&&a.indexOf(n)===i);if(P.length){h+='<div class="gap"></div><table class="seW"><tr><th class="l">투수</th><th>경기</th><th>이닝</th><th>실점</th><th>삼진</th><th>승</th><th>패</th><th>세</th><th>홀</th></tr>';
-          P.forEach(n=>{const q=S.pp[n];h+=`<tr><td class="l">${esc(n)}</td><td>${q[0]}</td><td>${ipS(q[1])}</td><td>${q[2]}</td><td>${q[3]}</td><td>${q[4]}</td><td>${q[5]}</td><td>${q[6]||0}</td><td>${q[7]||0}</td></tr>`;});
-          h+='</table><p class="seN">내가 직접 던진 경기의 기록이에요 · 세 = 세이브, 홀 = 홀드</p>';}}
+      {const P=T(S.my).pit.map(b=>b[0]).concat(ownN('p')).filter((n,i,a)=>S.pp[n]&&a.indexOf(n)===i);if(P.length){h+='<div class="gap"></div><table class="seW seP"><tr><th class="l">투수</th><th>경기</th><th>이닝</th><th>실점</th><th>평균자책</th><th>삼진</th><th>승</th><th>패</th><th>세</th><th>홀</th></tr>';   /* 사용자 요청 2027-01-02: "시즌 모드 개인 기록에 평균자책점도 보여줘" — 리그 순위와 같은 셈(9이닝으로 따진 실점) */
+          P.forEach(n=>{const q=S.pp[n];h+=`<tr><td class="l">${esc(n)}</td><td>${q[0]}</td><td>${ipS(q[1])}</td><td>${q[2]}</td><td>${q[1]?(q[2]*27/q[1]).toFixed(2):'-'}</td><td>${q[3]}</td><td>${q[4]}</td><td>${q[5]}</td><td>${q[6]||0}</td><td>${q[7]||0}</td></tr>`;});
+          h+='</table><p class="seN">내가 직접 던진 경기의 기록이에요 · 평균자책 = 9이닝으로 따진 실점 · 세 = 세이브, 홀 = 홀드</p>';}}
       /* 성장한 선수 */
       {const my=myT(),gt=(ttl,a,b,L,o)=>{const R=L.filter(x=>o[x[0]]&&(o[x[0]][0]||o[x[0]][1]));if(!R.length)return'';let s=`<div class="gap"></div><table><tr><th class="l">${ttl}</th><th>${a}</th><th>${b}</th></tr>`;
           const c=(v,d)=>d?`${v}<b class="${d>0?'w':'lo'}"> → ${EFF(v,d)}</b>`:v;R.forEach(x=>{const q=o[x[0]];s+=`<tr><td class="l">${esc(x[0])}</td><td>${c(x[1],q[0])}</td><td>${c(x[2],q[1])}</td></tr>`;});return s+'</table>';};
