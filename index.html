@@ -2299,7 +2299,7 @@ let HGC=.095,HGW=.06,HGB=.7,HGN=.04;   /* 2026-12-12: HGB 1.4→.7, HGW .085→.
 const HGX=.08,HGXON=!/[?&]hgx=0/.test(location.search);
 /* 모은 손 2(주소에 ?hg2=0 이면 전처럼): 글러브 방향을 팔뚝 기준이 아니라 몸통 기준으로 정한다 — 손가락은 위(HGF), 주머니는 가슴과 던지는 팔 쪽(HGV).
    전에는 주머니가 홈·위쪽을 보고 있어, 반대편에서 오는 던지는 팔이 글러브 가장자리를 뚫고 들어갔다(사용자 지적 2026-12-20: "투구 준비 장면에서 여전히 글러브가 손목을 뚫음"). */
-const HG2=!/[?&]hg2=0/.test(location.search),GFON=!/[?&]gf=0/.test(location.search),HGF=[0,1,.25],HGV=[.7,0,-1],_gF=new THREE.Vector3(),_gV=new THREE.Vector3(),_gX=new THREE.Vector3(),_gQ=new THREE.Quaternion(),_gQ2=new THREE.Quaternion(),_gM=new THREE.Matrix4();
+const HG2=!/[?&]hg2=0/.test(location.search),GFON=!/[?&]gf=0/.test(location.search),GFM=!/[?&]gfm=0/.test(location.search),HGF=[0,1,.25],HGV=[.7,0,-1],_gF=new THREE.Vector3(),_gV=new THREE.Vector3(),_gX=new THREE.Vector3(),_gQ=new THREE.Quaternion(),_gQ2=new THREE.Quaternion(),_gM=new THREE.Matrix4();
 const _hgN=new THREE.Vector3(),_hgP=new THREE.Vector3(),_hgD=new THREE.Vector3(),_hgT=new THREE.Vector3(),_hgX=new THREE.Vector3(),_hq=new THREE.Quaternion();
 const EDT=[.03,.22,.28],EDP0=new THREE.Vector3(.3,-1,-.12),EDP1=new THREE.Vector3(-.3,-1,-.12),EDON=!/[?&]ed=0/.test(location.search);
 const DOWN=new THREE.Vector3(0,-1,0),UPV=new THREE.Vector3(0,1,0),ZV=new THREE.Vector3(0,0,1),GT=new THREE.Vector3(.12,.3,.26),GTP=new THREE.Vector3(.5,-.8,-.3),_bd=new THREE.Vector3(),IDQ=new THREE.Quaternion(),GRIP=.055;   /* GRIP = 손목에서 주먹 한가운데까지 */
@@ -2567,7 +2567,9 @@ class Rig{
           if(L>.1){let d=Math.atan2(sg*_hgX.z,-sg*_hgX.x)-gr;d=Math.atan2(Math.sin(d),Math.cos(d));gr+=d*p.gd*clamp((L-.1)/.3,0,1);}}
         /* 글러브 주머니를 공이 오는 쪽으로(gf, 방향은 R.gfd): 몸을 날려 잡을 때 글러브 등이 공 쪽을 보고 있는 경우가 있었다
            (사용자 지적 2026-12-20: "호수비 슬라이딩 장면에서 일부 공 잡는 쪽이 바깥쪽으로 하고 잡는 경우가 있음"). 주소에 ?gf=0 이면 끈다 */
-        if(p.gf>0&&R.gfd&&GFON){a.j2.getWorldQuaternion(_gQ).invert();_gX.copy(R.gfd).applyQuaternion(_gQ);const L=Math.hypot(_gX.x,_gX.z);
+        /* 왼손잡이 수비수(몸을 좌우로 뒤집어 그린다)는 여기서 얻는 방향의 좌우가 반대로 나와, 글러브가 공 쪽이 아니라 옆(맨손 쪽)을 보고 있었다
+           (뜬공을 머리 위에서 받는 자세·몸을 날려 잡는 자세 모두) → 뒤집힌 몸이면 좌우를 되돌린다. 주소에 ?gfm=0 이면 전처럼 */
+        if(p.gf>0&&R.gfd&&GFON){a.j2.getWorldQuaternion(_gQ).invert();_gX.copy(R.gfd).applyQuaternion(_gQ);if(GFM&&R.root.scale.x<0)_gX.x=-_gX.x;const L=Math.hypot(_gX.x,_gX.z);
           if(L>.15){let d=Math.atan2(-_gX.x,-_gX.z)-gr;d=Math.atan2(Math.sin(d),Math.cos(d));gr+=d*p.gf*clamp((L-.15)/.3,0,1);}}
         if(hg>0&&!HG2){_hq.copy(a.j1.quaternion).multiply(a.j2.quaternion);_hgD.set(0,-1,0).applyQuaternion(_hq);   /* 글러브 팔뚝의 방향 */
           const xy=_hgX.set(-1,0,0).applyQuaternion(_hq).y,zy=_hgX.set(0,0,-1).applyQuaternion(_hq).y;let d=Math.atan2(xy,zy)-gr;d=Math.atan2(Math.sin(d),Math.cos(d));gr+=d*hg;gb=HGB*hg;
@@ -5279,7 +5281,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='0102-0323',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='0102-1004',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
