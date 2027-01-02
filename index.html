@@ -5281,7 +5281,7 @@ if(document.fonts&&document.fonts.load)Promise.all(['HRS UI','HRS Board','Jua'].
 {const f=advSim;advSim=function(g,n,r){const s=f(g,n,r);if(n===-1&&g&&g.mode==='game'){(g.bN=g.bN||[0,0])[g.half]++;psAdd(g,g.half,r&&r.name,{bb:1,rbi:s});}return s;};}
 
 /* 버전 표시와 새 버전 확인: 인앱 브라우저가 옛 화면을 붙들고 있으면(사이트가 10분 동안 저장해 두라고 한다) 새 주소로 다시 연다 */
-{const BUILD='0102-1106',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
+{const BUILD='0102-1120',VER='v3.4.0',e=$('ver');if(e){e.textContent=VER;e.title=BUILD;}   /* 화면에는 버전만. 빌드 시각은 버그 제보 메일 제목과 새 버전 확인에만 쓴다 */
   /* 버그 제보 주소는 자동 수집기가 긁어 가기 어렵게 여기서 이어 붙인다 */
   {const a=$('bugMail'),m=['oemdr.kwak','gmail.com'].join('@');if(a){a.textContent=m;a.href='mailto:'+m+'?subject='+encodeURIComponent('홈런 스타디움 버그 제보 ('+VER+' '+BUILD+')');}}
   if(/^http/.test(location.protocol)&&window.fetch)fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
@@ -5506,6 +5506,18 @@ const SND=(()=>{
   function roar(t,d,g){if(!SND3||!BB.c){roar0(t,d,g);return;}roar0(t,d,g*.4);
     const v=hold(t,.3,g*RK,d*.4,d*.6-.3>.2?d*.6-.3:.2),s=C.createBufferSource();s.buffer=BB.c;s.loop=true;s.playbackRate.setValueAtTime(.95,t);s.playbackRate.linearRampToValueAtTime(1.07,t+.5);s.playbackRate.linearRampToValueAtTime(.98,t+d);
     s.connect(v);v.connect(bed);s.start(t,Math.random()*3);s.stop(t+d+.15);}
+  /* 이름 부르기("응원가 선수 음성이 또렷하지 않아요"): 합성한 외침은 모음 꼴만 흉내 내서 이름으로 들리지 않는다 →
+     기기에 들어 있는 한국어 읽기 목소리로 응원단장이 이름을 먼저 또렷하게 부르고(한 마디), 그 뒤에 관중이 따라 외친다.
+     기기 안에서 읽는 목소리(localService)만 쓴다(이름을 바깥 서버로 보내지 않는다). 그런 목소리가 없으면 전처럼 외침만. 주소에 ?tts=0 이면 끔 */
+  const TTS=!/[?&]tts=0/.test(location.search)&&typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
+  let tv=null,tq=0,tOK=0,tTry=0,tN=0;
+  function tvPick(){try{const a=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang||'')&&v.localService);tv=a.find(v=>/yuna|유나|heami|sunhi|injoon/i.test(v.name||''))||a[0]||null;}catch(e){tv=null;}}
+  if(TTS){tvPick();try{speechSynthesis.addEventListener('voiceschanged',tvPick);}catch(e){}}
+  function nameCall(name,at){if(!TTS||!tv||PV||mute||!C)return;clearTimeout(tq);const tx=String(name).replace(/[^\uAC00-\uD7A3A-Za-z0-9 ]/g,'').trim().slice(0,14);if(!tx)return;
+    tq=setTimeout(()=>{tq=0;if(mute||document.hidden||!chG)return;try{const u=new SpeechSynthesisUtterance(tx+'!');u.voice=tv;u.lang=tv.lang;u.rate=1.1;u.pitch=1.15;u.volume=TV;tN++;speechSynthesis.speak(u);}catch(e){}},Math.max(0,(at-C.currentTime)*1000-90));}
+  function nameOff(){clearTimeout(tq);tq=0;try{if(TTS&&(speechSynthesis.speaking||speechSynthesis.pending))speechSynthesis.cancel();}catch(e){}}
+  /* 아이폰은 화면을 누른 순간에 한 번 읽기를 시켜야 그 뒤로 소리가 난다 → 첫 터치에 소리 없는 한 글자를 읽힌다 */
+  S.ttsUnlock=()=>{if(!TTS||tOK||mute||tTry>3)return;tTry++;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.onend=u.onstart=()=>{tOK=1;};speechSynthesis.speak(u);}catch(e){}};
   /* --- 선수 응원가: 모두 이 게임용으로 새로 지은 가락이다(실제 구단·선수 응원가와 노랫말은 쓰지 않는다).
      타자 이름으로 마디 조각(첫 마디 6 · 둘째 마디 5 · 끝 마디 5)과 조(5)·빠르기(3)를 골라 선수마다 늘 같은 자기 가락이 나온다.
      네 마디 가락(금관 + 관중이 "아"로 따라 부름 + 북·박수) 뒤에 이름 글자 수만큼 외친다. 외침은 글자의 모음 꼴만 흉내 낸다(말소리는 아니다).
@@ -5514,13 +5526,13 @@ const SND=(()=>{
     CHA=[[[0,2,0],[2,2,4],[4,2,7],[6,2,4]],[[0,1,7],[1,1,7],[2,2,9],[4,2,7],[6,2,4]],[[0,3,4],[3,1,4],[4,2,7],[6,2,12]],[[0,2,12],[2,2,9],[4,2,7],[6,1,4],[7,1,7]],[[0,2,7],[2,1,4],[3,3,7],[6,2,9]],[[0,1,0],[1,1,2],[2,2,4],[4,2,7],[6,2,7]]],
     CHB=[[[0,2,9],[2,2,12],[4,3,9],[7,1,7]],[[0,3,5],[3,1,5],[4,2,9],[6,2,7]],[[0,2,12],[2,2,9],[4,4,9]],[[0,1,9],[1,1,9],[2,2,9],[4,2,12],[6,2,9]],[[0,4,9],[4,2,5],[6,2,9]]],
     CHC=[[[0,2,7],[2,2,2],[4,4,0]],[[0,2,11],[2,2,14],[4,4,12]],[[0,1,7],[1,1,9],[2,2,11],[4,4,12]],[[0,2,4],[2,2,2],[4,4,0]],[[0,2,9],[2,2,11],[4,4,12]]],
-    CHK=[62,67,57,60,64],CHT=[132,140,148],CHV=.8,
+    CHK=[62,67,57,60,64],CHT=[132,140,148],CHV=.8,TV=.6,
     JF=[[800,1300],[550,1900],[600,1000],[450,800],[350,850],[380,1400],[300,2300]],   /* ㅏ ㅔ ㅓ ㅗ ㅜ ㅡ ㅣ 의 울림 자리 */
     JV=[0,1,0,1,2,1,2,1,3,0,1,1,3,4,2,1,6,4,5,6,6],JG={2:6,3:6,6:6,7:6,12:6,17:6,9:3,10:3,11:3,14:4,15:4,16:4,19:5},   /* 가운뎃소리 21개 → 모음 꼴 / 겹모음이 시작하는 꼴 */
     JC={9:1,10:1,12:1,13:1,14:1,15:1,16:1,17:1,18:1};   /* ㅅ ㅆ ㅈ ㅉ ㅊ ㅋ ㅌ ㅍ ㅎ 는 앞에 짧은 숨소리 */
   let chG=null,chEnd=0,jT=0,chN=0,chL='';
   function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
-  function chantOff(){if(chG&&C){try{chG.gain.cancelScheduledValues(C.currentTime);chG.gain.setTargetAtTime(0,C.currentTime,.09);}catch(e){}}chG=null;chEnd=0;}
+  function chantOff(){nameOff();if(chG&&C){try{chG.gain.cancelScheduledValues(C.currentTime);chG.gain.setTargetAtTime(0,C.currentTime,.09);}catch(e){}}chG=null;chEnd=0;}
   /* 떼창: 톱니파 여섯(어른 셋은 한 옥타브 아래)이 조금씩 어긋나게 같은 가락을 부른다 → "아" 울림 두 군데 */
   function choir(notes,to,g){if(!notes.length)return;const t0=notes[0][0],L=notes[notes.length-1],tE=L[0]+L[1],pre=C.createBiquadFilter(),b1=C.createBiquadFilter(),b2=C.createBiquadFilter(),w2=C.createGain(),v=C.createGain();
     pre.type='lowpass';pre.frequency.value=2800;b1.type=b2.type='bandpass';b1.frequency.value=760;b1.Q.value=4;b2.frequency.value=1180;b2.Q.value=5;w2.gain.value=.8;v.gain.setValueAtTime(0,t0-.06);
@@ -5541,15 +5553,16 @@ const SND=(()=>{
   /* mk: 시험용으로 일부만 내기(1 금관 · 2 떼창 · 4 북·박수 · 8 베이스 · 16 외침) */
   function chant(name,mk){chantOff();if(name==null||!SND3||!CHON)return;const c=on();if(!c||!bed)return;mk=mk==null?31:mk;
     const h=hsh(String(name)),A=CHA[h%6],B=CHB[(h>>>3)%5],E=CHC[(h>>>6)%5],K=CHK[(h>>>9)%5],e=30/CHT[(h>>>12)%3],t0=Math.max(c.currentTime+.12,jT+.25),g=c.createGain(),lp=c.createBiquadFilter(),rs=c.createGain(),
-      T=(bar,s)=>t0+(bar*8+s)*e,notes=[],bs=K<=60?K-12:K-24,o={to:g,rv:0};
-    g.gain.value=CHV;lp.type='lowpass';lp.frequency.value=3600;g.connect(lp);lp.connect(bed);if(rev){rs.gain.value=.22;lp.connect(rs);rs.connect(rev);}chG=g;chEnd=T(5,0);if(!PV){chN++;chL=String(name);}
+      T=(bar,s)=>t0+(bar*8+s)*e,notes=[],bs=K<=60?K-12:K-24,o={to:g,rv:0},ld=TTS&&tv&&!mute?1:0;
+    g.gain.value=CHV;lp.type='lowpass';lp.frequency.value=3600;g.connect(lp);lp.connect(bed);if(rev){rs.gain.value=.22;lp.connect(rs);rs.connect(rev);}chG=g;chEnd=T(5+ld,0);if(!PV){chN++;chL=String(name);}
     [A,B,A,E].forEach((mt,bar)=>mt.forEach(([s,l,d])=>notes.push([T(bar,s),l*e,K+d])));
     if(mk&1)notes.forEach(([t,d,m])=>horn(m,t,d*.86,.045,{to:g,rv:0,br:.9}));
     if(mk&2)choir(notes,g,.06);
     if(mk&4)for(let bar=0;bar<4;bar++){for(let b=0;b<4;b++){DR.t(43,T(bar,b*2),b?.11:.15,g);if(b&1)DR.c(T(bar,b*2),.09,g);}if(bar&1)DR.t(43,T(bar,7),.09,g);}
     if(mk&8)[[0,0,7],[1,5,7],[2,0,7],[3,7,3.6],[3.5,0,3.6]].forEach(([bar,d,l])=>bass(bs+d,T(0,bar*8),l*e,.03,o));
     if(mk&16){const sy=[...String(name)].filter(x=>x>='\uAC00'&&x<='\uD7A3'),n=sy.length,ok=n>=2&&n<=4,P=ok&&n===4?[0,1,2,4]:[0,2,4],N=ok?n:3;
-      for(let i=0;i<3||i<N;i++){const t=T(4,P[i]==null?4:P[i]);if(i<N)shout(t,ok?sy[i]:null,g,.035);if(mk&4){DR.t(43,t,.15,g);DR.c(t,i<N?.07:.11,g);}}}}
+      for(let i=0;i<3||i<N;i++){const t=T(4+ld,P[i]==null?4:P[i]);if(i<N)shout(t,ok?sy[i]:null,g,.035);if(mk&4){DR.t(43,t,.15,g);DR.c(t,i<N?.07:.11,g);}}
+      if(ld){nameCall(name,T(4,0));if(mk&4)for(let b=0;b<4;b++)DR.t(43,T(4,b*2),b?.07:.1,g);}}}
   if(SND3){
     S.strike=()=>{const c=on();if(!c)return;const t=c.currentTime;key(81,t,.15,.18,{to:out});key(81,t+.1,.18,.3,{to:out});nz('w',t,.025,.07,{f:2400,q:1});};
     S.ball=()=>{const c=on();if(!c)return;key(69,c.currentTime,.18,.32,{to:out});};
@@ -5572,8 +5585,8 @@ const SND=(()=>{
       else S[name].apply(S,args||[]);}
     finally{PV=null;C=sv[0];out=sv[1];echo=sv[2];bed=sv[3];rev=sv[4];mus=sv[5];NB=sv[6];MT.g=sv[7];jT=sv[8];chG=sv[9];chEnd=sv[10];}
     return rend(oc);};
-  S.dbg=()=>({on:SND2,bed:bed?bed.gain.value:null,out:out?out.gain.value:null,vk:vk,st:C?C.state:null,s3:SND3,menu:MT.on,bar:MT.bar,bb:[!!BB.m,!!BB.c],ch:chEnd&&C?+(chEnd-C.currentTime).toFixed(1):0,chn:chN,chl:chL});
-  S.mute=()=>{if(out&&C)out.gain.setTargetAtTime(mute?0:.9,C.currentTime,.03);};
+  S.dbg=()=>({on:SND2,bed:bed?bed.gain.value:null,out:out?out.gain.value:null,vk:vk,st:C?C.state:null,s3:SND3,menu:MT.on,bar:MT.bar,bb:[!!BB.m,!!BB.c],ch:chEnd&&C?+(chEnd-C.currentTime).toFixed(1):0,chn:chN,chl:chL,tts:[TTS,tv?tv.name:null,tN,tOK]});
+  S.mute=()=>{if(mute)nameOff();if(out&&C)out.gain.setTargetAtTime(mute?0:.9,C.currentTime,.03);};
   return S;})();
 for(const k of ['crack','pop','boom','whoosh','swish','cheer','strike','ball','out','hit','hr','click','organ','clap337'])SFX[k]=SND[k];
 startAmb=function(){if(amb)return;try{amb=SND.amb();}catch(e){}};
@@ -5599,6 +5612,7 @@ $('bMute').addEventListener('click',()=>SND.mute());
 {let ovT=0;const f=updFx;updFx=function(now,dt,b){try{const o=!!(G&&G.over);if(o&&!ovT)ovT=now;if(!o)ovT=0;
     SND.menu(!mute&&!document.hidden&&!!AC&&AC.state==='running'&&!(typeof HL!=='undefined'&&HL)&&(!G||(o&&now>ovT+7000)));}catch(e){}return f(now,dt,b);};
   document.addEventListener('pointerdown',()=>{try{if(!AC&&!mute)ac();}catch(e){}},true);
+  for(const k of ['touchend','click'])document.addEventListener(k,()=>{try{SND.ttsUnlock();}catch(e){}},true);
   const e0=endGame;endGame=function(g){SND.winNext(1);let r;try{r=e0(g);}finally{SND.winNext(0);}try{if(g&&g.score&&g.score[1]<g.score[0])SND.lose();}catch(e){}return r;};}
 /* 화면이 가려지면 소리를 멈춘다 */
 document.addEventListener('visibilitychange',()=>{try{if(AC){if(document.hidden)AC.suspend();else AC.resume();}}catch(e){}});
